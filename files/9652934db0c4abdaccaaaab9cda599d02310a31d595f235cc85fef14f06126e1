@@ -1,0 +1,78 @@
+// Amar's covered outfits. Each one returns the pieces makeChar needs: body(g) and the sleeve, leg and shoe cloth.
+import * as T from 'three';
+import {V,M,cloth,mats,add,sph,tube,lathe} from './world.js';
+const {gold,teal}=mats,part=(m,p)=>{const c=m.clone();c.userData={part:p};return c};
+const black=part(mats.black,'robe'),trim=part(mats.gold,'trim'),ivory=M('#f6ead6'),SK='#a5653d',FZ=.86,TAU=Math.PI*2;
+const curve=p=>new T.SplineCurve(p.map(q=>new T.Vector2(...q)));
+const at=(p,a,o=0)=>V(Math.sin(a)*(p.x+o),p.y,Math.cos(a)*(p.x+o)*FZ); // point on a round garment at angle a
+const down=(g,c,a,m,r=.03,o=.006,t0=0,t1=1)=>g.add(tube(Array.from({length:15},(_,i)=>at(c.getPoint(t0+(t1-t0)*i/14),a,o)),()=>r,m,{n:20,s:6}));
+const ring=(g,r,y,m,w=.03,a=0,b=TAU)=>{const L=[];for(let i=0;i<=32;i++)L.push(at({x:r,y},a+(b-a)*i/32));g.add(tube(L,()=>w,m,{n:36,s:6}))};
+const gem=(g,p,m,w,h,a)=>add(g,new T.OctahedronGeometry(1),m,p.x,p.y,p.z,o=>{o.scale.set(w,h,.02);o.rotation.y=a});
+const gems=(g,c,a,n,t0,t1,w=.036,h=.058)=>{for(let i=0;i<n;i++)gem(g,at(c.getPoint(t0+(t1-t0)*i/(n-1)),a,.012),trim,w,h,a)};
+const neck=(g,m)=>{lathe(g,[[0,1.92],[.13,1.90],[.17,1.78],[0,1.7]],M(SK));lathe(g,[[.165,1.90],[.185,1.86],[.20,1.76],[.24,1.70]],m)};
+const TUNIC=[[.17,1.79],[.29,1.72],[.41,1.58],[.445,1.38],[.415,1.12],[.42,.96],[.475,.70],[.535,.44]];
+const tunic=(g,m)=>{lathe(g,TUNIC,m);return curve(TUNIC)};
+const belt=(g,m,edge)=>{lathe(g,[[.41,1.13],[.452,1.10],[.452,.95],[.42,.92]],m);if(edge){ring(g,.45,1.115,edge,.016);ring(g,.45,.935,edge,.016)}};
+const jewel=(g,x=0)=>{const z=Math.sqrt(1-(x/.45)**2)*.45*FZ;add(g,sph(.095,10,7),gold,x,1.025,z-.005,o=>o.scale.z=.5);add(g,sph(.062,10,7),teal,x,1.025,z+.03,o=>o.scale.z=.6)};
+const tassel=(g,x,y,z,l,m)=>{g.add(tube([V(x,1.0,z-.01),V(x+.01,(1+y)/2,z+.03),V(x+.01,y,z+.05)],()=>.014,m,{n:8,s:6}));add(g,sph(.03,10,7),gold,x+.01,y,z+.05);add(g,new T.CylinderGeometry(.022,.045,l,12),m,x+.01,y-l/2-.01,z+.055)};
+const over=(g,p,m,op,flare=0)=>{ // open robe or cloak, front edges at angle op
+ const c=curve(p);lathe(g,p,m,op,TAU-op*2);for(const q of[-1,1])down(g,c,q*op,trim,.030,.004);const l=p[p.length-1];ring(g,l[0],l[1],trim,.028,op,TAU-op);return c};
+const ROBE=[[.19,1.82],[.33,1.73],[.47,1.59],[.515,1.38],[.50,1.10],[.535,.80],[.62,.36]],CLOAK=[[.20,1.85],[.38,1.765],[.515,1.62],[.54,1.38],[.54,1.10],[.62,.72],[.74,.24]];
+export const OUTFITS={
+ // 1: high-collared ivory robe, black sash with tassels, black cloak with gold diamonds (the maker's outfit picture)
+ cloak:{arm:ivory,cuff:trim,band:black,leg:ivory,shoe:black,r:[.125,.15],body(g){neck(g,ivory);const c=tunic(g,ivory);belt(g,black);ring(g,.535,.46,black,.03);
+  for(let i=0;i<3;i++){const p=at(c.getPoint(.29+i*.065),0,.012);add(g,sph(.026,10,7),black,p.x,p.y,p.z)}
+  add(g,sph(.075,10,7),gold,.13,1.025,.375,o=>o.scale.z=.5);tassel(g,.12,.80,.38,.15,black);tassel(g,.20,.72,.355,.15,black);
+  const k=over(g,CLOAK,black,.62);for(const q of[-1,1]){down(g,k,q*.86,trim,.012,.004,.12,1);gems(g,k,q*.74,11,.17,.94)}}},
+ // 2: today's black robe over a closed ivory shirt
+ robe:{arm:black,cuff:trim,leg:cloth,shoe:gold,r:[.13,.155],body(g){neck(g,ivory);const c=tunic(g,ivory);belt(g,gold);jewel(g);down(g,c,0,trim,.016,.004,.06,.44);ring(g,.185,1.86,trim,.02);
+  ring(g,.535,.46,trim,.024);over(g,ROBE,black,.52)}},
+ // 3: closed black kaftan, gold belt with a green stone
+ kaftan:{arm:black,cuff:trim,leg:black,shoe:gold,r:[.13,.15],body(g){neck(g,black);const c=tunic(g,black);belt(g,gold);jewel(g);ring(g,.19,1.85,trim,.024);ring(g,.535,.46,trim,.034);ring(g,.505,.58,trim,.012);
+  for(const q of[-1,1]){down(g,c,q*.26,trim,.018,.004,.07,.45);down(g,c,q*.20,trim,.018,.004,.56,1)}gems(g,c,0,4,.17,.40,.045,.062);gems(g,c,0,4,.64,.93,.045,.066)}},
+ // 4: ivory and gold, long ivory coat over a black shirt
+ ivory:{arm:ivory,cuff:trim,band:trim,leg:cloth,shoe:gold,r:[.13,.16],body(g){neck(g,black);const c=tunic(g,black);belt(g,gold);jewel(g);ring(g,.19,1.85,trim,.024);ring(g,.535,.46,trim,.024);
+  const k=over(g,ROBE,ivory,.50);for(const q of[-1,1]){down(g,k,q*.80,trim,.012,.004,.12,1);gems(g,k,q*.65,10,.18,.94,.034,.052)}}}};
+// ---- Seren: white and pastels, mostly pink ----
+const SS='#ffe7dc',white=cloth,rosy=mats.pink,rose=mats.rose,blush=M('#fcc9d3'),petal=M('#fbb0c1'),lilac=M('#d3c5ec'),mint=M('#aee0cc'),silver=M('#ced3e4'),pearl=M('#fff3ee');
+const TOP=[[.13,1.37],[.22,1.30],[.32,1.20],[.35,1.03],[.315,.86],[.33,.78]],SKIRT=[[.30,.92],[.335,.80],[.395,.55],[.465,.17]],WRAP=[[.16,1.385],[.28,1.335],[.385,1.225],[.41,1.04],[.40,.84],[.45,.58],[.57,.19]];
+const flower=(g,p,a,s,m,mid=gold)=>{const o=new T.Group();o.position.copy(p);o.rotation.y=a;g.add(o);for(let i=0;i<5;i++){const t=i/5*TAU+.3;add(o,sph(1,6,4),m,Math.sin(t)*s*.62,Math.cos(t)*s*.62,0,q=>q.scale.set(s*.5,s*.5,.014))}add(o,sph(1,6,4),mid,0,0,.012,q=>q.scale.set(s*.32,s*.32,.014))};
+const flowers=(g,c,a,n,t0,t1,s,m,mid)=>{for(let i=0;i<n;i++)flower(g,at(c.getPoint(t0+(t1-t0)*i/(n-1)),a+(i%2?.05:-.05),.016),a,s*(i%2?.8:1),m,mid)};
+const top=(g,m,edge)=>{lathe(g,[[0,1.40],[.12,1.38],[.18,1.30],[0,1.2]],M(SS));lathe(g,TOP,m);if(edge)for(const q of[-1,1])g.add(tube([V(q*.17,1.36,.06),V(q*.12,1.22,.24),V(0,1.07,.315),V(-q*.09,.96,.31)],()=>.034,edge,{flat:.7}))};
+const skirt=(g,m,line,hem,n=18)=>{lathe(g,SKIRT,m);const c=curve(SKIRT);for(let i=0;i<n;i++)down(g,c,(i+.5)/n*TAU,line,.007,.002,.2,1);if(hem)ring(g,.462,.185,hem,.026);return c};
+const sash=(g,m,edge,h=.10)=>{const y=.83;lathe(g,[[.30,y+h],[.365,y+h-.025],[.37,y-h+.025],[.33,y-h]],m);if(edge)for(const q of[-1,1])ring(g,.36,y+q*(h-.012),edge,.012)};
+const stone=(g,m,rim=gold)=>{add(g,sph(.075,10,7),rim,0,.83,.315,o=>o.scale.z=.5);add(g,sph(.05,10,7),m,0,.83,.342,o=>o.scale.z=.6)};
+const wrap=(g,p,m,op,edge)=>{const c=curve(p),l=p[p.length-1];lathe(g,p,m,op,TAU-op*2);for(const q of[-1,1])down(g,c,q*op,edge,.026,.004);ring(g,l[0],l[1],edge,.024,op,TAU-op);return c};
+Object.assign(OUTFITS,{
+ // 1: the partner of Amar's cloak: white robe, pink cloak with gold trim and white flowers
+ blossom:{arm:white,cuff:gold,band:rosy,leg:white,shoe:rosy,r:[.105,.165],body(g){top(g,white,rosy);skirt(g,white,blush,rosy);sash(g,rose,gold);stone(g,pearl);
+  const k=wrap(g,[[.17,1.40],[.31,1.355],[.415,1.24],[.435,1.04],[.44,.84],[.50,.56],[.62,.17]],petal,.66,gold);for(const q of[-1,1])flowers(g,k,q*.86,6,.2,.92,.072,white);for(let i=0;i<7;i++)flower(g,at(k.getPoint(.92),1.35+i*.59,.014),1.35+i*.59,.075,white);
+  for(const q of[-1,1])tasselS(g,q*.07,rosy)}},
+ // 2: hanfu: white over-robe with wide sleeves, pink pleated skirt, silver belt
+ hanfu:{arm:white,cuff:rosy,leg:white,shoe:rosy,r:[.105,.20],body(g){top(g,white,blush);const s=skirt(g,rosy,rose,silver);lathe(g,[[.40,.74],[.47,.17]],blush,-.22,.44);for(const q of[-1,1])down(g,s,q*.24,silver,.010,.014,.25,1);sash(g,silver,white,.105);stone(g,rosy,white);
+  const k=wrap(g,WRAP,white,.60,blush);for(const q of[-1,1]){flowers(g,k,q*.80,6,.2,.93,.070,petal)}for(let i=0;i<7;i++)flower(g,at(k.getPoint(.91),1.3+i*.61,.014),1.3+i*.61,.076,petal)}},
+ // 3: dancer: white top with a silver necklace, pink skirt with a silver charm belt, sheer-looking lilac cape
+ dancer:{arm:white,cuff:silver,band:silver,leg:white,shoe:silver,r:[.10,.145],body(g){top(g,white);ring(g,.145,1.36,silver,.022);
+  for(const[r,y,n]of[[.33,1.12,7],[.335,1.03,5]])for(let i=0;i<n;i++){const a=(i-(n-1)/2)*.17,p=at({x:r,y:y+a*a*.55},a,.02);add(g,sph(1,8,6),silver,p.x,p.y,p.z,o=>o.scale.setScalar(.022))}
+  gem(g,at({x:.335,y:.96},0,.03),silver,.034,.05,0);const s=skirt(g,petal,rosy,silver);ring(g,.445,.25,silver,.012);sash(g,white,silver,.095);stone(g,rosy,silver);
+  for(let i=0;i<20;i++){const a=i/20*TAU,l=i%2?.10:.17;g.add(tube([at({x:.375,y:.75},a),at({x:.39,y:.75-l/2},a,.01),at({x:.41,y:.75-l},a)],()=>.008,silver,{n:4,s:6}));const p=at({x:.415,y:.74-l},a,.005);gem(g,p,silver,.026,.036,a)}
+  const C=[[.17,1.385],[.29,1.345],[.40,1.24],[.42,1.02],[.50,.62],[.66,.10]];const k=curve(C),op=1.75;lathe(g,C,lilac,op,TAU-op*2);for(const q of[-1,1])down(g,k,q*op,silver,.016,.002);ring(g,.66,.10,silver,.018,op,TAU-op)}},
+ // 4: pink short robe, mint sash, loose trousers with gold anklets, gold flowers
+ garden:{arm:petal,cuff:gold,leg:blush,shoe:gold,puff:1,r:[.105,.185],body(g){top(g,petal,white);sash(g,mint,gold);stone(g,pearl);
+  lathe(g,[[.335,.80],[.40,.66],[.47,.46]],petal);const c=curve([[.335,.80],[.40,.66],[.47,.46]]);ring(g,.468,.465,gold,.024);for(let i=0;i<10;i++)flower(g,at(c.getPoint(.62),i/10*TAU+.31,.014),i/10*TAU+.31,.072,white);
+  g.add(tube([V(-.15,1.32,.15),V(-.08,1.20,.30),V(0,1.16,.335),V(.08,1.20,.30),V(.15,1.32,.15)],()=>.014,gold));add(g,sph(.032,10,7),mint,0,1.13,.345);for(const q of[-1,1])flower(g,V(q*.20,1.08,.265),q*.6,.06,white);
+  const C=[[.17,1.39],[.30,1.35],[.405,1.24],[.42,1.02],[.48,.62],[.60,.16]];const k=curve(C),op=1.75;lathe(g,C,white,op,TAU-op*2);for(const q of[-1,1])down(g,k,q*op,gold,.018,.002);ring(g,.60,.16,gold,.02,op,TAU-op);for(let i=0;i<5;i++)flower(g,at(k.getPoint(.88),Math.PI+(i-2)*.5,.014),Math.PI+(i-2)*.5,.075,rosy)}}});
+function tasselS(g,x,m){g.add(tube([V(x*.3,.80,.33),V(x,.66,.385),V(x,.55,.42)],()=>.013,m,{n:8,s:6}));add(g,sph(.028,10,7),gold,x,.55,.42);add(g,new T.CylinderGeometry(.02,.042,.13,12),m,x,.475,.43)}
+// Color versions of the blossom cloak: a wide border keeps the gold away from the pink
+const BC=[[.17,1.40],[.31,1.355],[.415,1.24],[.435,1.04],[.44,.84],[.50,.56],[.62,.17]];
+const blossom=C=>{const c=k=>typeof C[k]=='string'?M(C[k]):C[k];const cloak=c('cloak'),border=c('border'),line=c('line'),fl=c('flower'),mid=c('mid'),robe=c('robe'),belt=c('sash'),acc=c('accent');
+ return{arm:robe,cuff:gold,band:border,leg:white,shoe:acc,r:[.105,.165],body(g){top(g,robe,acc);skirt(g,robe,c('pleat'),acc);sash(g,belt,gold);stone(g,pearl);const k=curve(BC),op=.62,w=.29,out=(a,b)=>Array.from({length:12},(_,i)=>{const p=k.getPoint(a+(b-a)*i/11);return[p.x+.007,p.y]});
+  lathe(g,BC,cloak,op,TAU-op*2);for(const q of[-1,1])lathe(g,out(.03,1),border,q>0?op:TAU-op-w,w);lathe(g,out(.87,1),border,op,TAU-op*2);
+  for(const q of[-1,1]){down(g,k,q*op,gold,.027,.006);down(g,k,q*(op+w),line,.013,.010,.10,.87);flowers(g,k,q*(op+w*.52),6,.20,.82,.056,fl,mid)}
+  ring(g,.62,.17,gold,.026,op,TAU-op);{const p=k.getPoint(.87);ring(g,p.x+.010,p.y,line,.013,op+w,TAU-op-w)}
+  for(let i=0;i<11;i++){const a=op+.24+i*(TAU-2*op-.48)/10;flower(g,at(k.getPoint(.935),a,.018),a,.058,fl,mid)}for(const q of[-1,1])tasselS(g,q*.07,acc)}}};
+Object.assign(OUTFITS,{
+ blossomA:blossom({cloak:'#e04d80',border:'#a82a5c',line:gold,flower:white,mid:gold,robe:white,pleat:blush,sash:'#a82a5c',accent:'#e04d80'}),
+ blossomB:blossom({cloak:'#fbb0c1',border:'#c93a70',line:white,flower:white,mid:gold,robe:white,pleat:blush,sash:'#c93a70',accent:'#c93a70'}),
+ blossomC:blossom({cloak:white,border:'#e04d80',line:gold,flower:white,mid:gold,robe:'#fcc9d3',pleat:rosy,sash:'#e04d80',accent:'#e04d80'}),
+ blossomD:blossom({cloak:'#f0719a',border:white,line:gold,flower:'#e04d80',mid:gold,robe:white,pleat:blush,sash:'#c93a70',accent:'#f0719a'})});

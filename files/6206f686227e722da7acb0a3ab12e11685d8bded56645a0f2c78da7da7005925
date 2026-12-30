@@ -1,0 +1,52 @@
+// The sky and the far desert: two still pictures all around, rendered from clay models (env/panorama.py), that take the light of the hour.
+// Clouds drift slowly in front of the sky, the capital lights its windows at night. It only shows when the camera looks up.
+import * as T from 'three';
+import {GLOW} from './pano.js';
+const c=h=>new T.Color(h),v=(r,g,b)=>new T.Color(r,g,b);
+// sky from top to horizon, clouds lit and shaded, light on the land, haze over the far and the near land, stars, how much of the clouds
+export const SKIES={
+ morning:{top:c('#6fa9ec'),mid:c('#b7c9f4'),low:c('#ffd2bf'),cl:c('#fff1e4'),cs:c('#d79fc4'),la:v(1.03,.84,.80),hf:.34,hn:.10,st:0,cn:1},
+ midday:{top:c('#1f86e0'),mid:c('#58b6f0'),low:c('#c9eef6'),cl:c('#ffffff'),cs:c('#8fb9e6'),la:v(1.03,1.0,.96),hf:.16,hn:.02,st:0,cn:1},
+ sunset:{top:c('#4b46a8'),mid:c('#d9679a'),low:c('#ffb257'),cl:c('#ffd59a'),cs:c('#b34a86'),la:v(1.10,.60,.42),hf:.26,hn:.06,st:.12,cn:1},
+ night:{top:c('#090d33'),mid:c('#18225f'),low:c('#35469a'),cl:c('#5563ad'),cs:c('#1d2560'),la:v(.105,.165,.47),hf:.34,hn:.10,st:1,cn:.75},
+ storm:{top:c('#c98a45'),mid:c('#dc9c50'),low:c('#e8ac60'),cl:c('#e2a559'),cs:c('#c98a45'),la:v(1.0,.72,.42),hf:.94,hn:.72,st:0,cn:0},
+ rain:{top:c('#7590ac'),mid:c('#9db2c3'),low:c('#c3d2da'),cl:c('#d2dce4'),cs:c('#7d93a9'),la:v(.66,.72,.82),hf:.50,hn:.18,st:0,cn:1}};
+const small=Math.min(innerWidth,innerHeight)<600,one=new T.DataTexture(new Uint8Array(4),1,1);one.needsUpdate=true;
+export const domeReady=Promise.all((small?['pano-s.webp','clouds-s.webp']:['pano.webp','clouds.webp']).map(n=>new T.TextureLoader().loadAsync(new URL(n,import.meta.url).href)));
+// the colours and pictures of the sky, also used by the windows of the palace
+export const SKY={land:{value:one},sky:{value:one},time:{value:0},sun:{value:new T.Vector3(0,1,0)},moon:{value:new T.Vector3(0,1,0)},sc:{value:c('#fff')},glow:{value:GLOW.map(g=>new T.Vector3(...g))}};
+export function makeDome(scene){
+ const COL=['top','mid','low','cl','cs','la'],NUM=['hf','hn','st','cn'],U=SKY;for(const q of COL)U[q]={value:c('#fff')};for(const q of NUM)U[q]={value:0};
+ domeReady.then(([a,b])=>{for(const t of[a,b]){t.colorSpace=T.NoColorSpace;t.wrapS=T.RepeatWrapping;t.anisotropy=4;t.needsUpdate=true}a.colorSpace=T.SRGBColorSpace;U.land.value=a;U.sky.value=b;api.maps=[a,b]});
+ const m=new T.Mesh(new T.SphereGeometry(200,48,32),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,toneMapped:false,uniforms:U,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`uniform sampler2D land,sky;uniform vec3 top,mid,low,cl,cs,la,sun,moon,sc,glow[${GLOW.length}];uniform float hf,hn,st,cn,time;varying vec3 d;
+ float h1(float n){return fract(sin(n*127.1)*43758.5);}
+ vec2 h2(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5);}
+ vec2 DX,DY;
+ // one strip of a picture: y from lo to hi in degrees, kept between two rows of the texture
+ vec4 strip(sampler2D t,float u,float e,float lo,float hi,float a,float b){float y=(e-lo)/(hi-lo);if(y>.997||y<-.2)return vec4(0.);y=max(y,.055);float k=(b-a)/(hi-lo);return textureGrad(t,vec2(u,a+(b-a)*y),vec2(DX.x,DX.y*k),vec2(DY.x,DY.y*k));}
+ void main(){vec3 v=normalize(d);float az=atan(v.x,-v.z),el=asin(clamp(v.y,-1.,1.)),u=az/6.28318+.5,e=el*57.2958;
+  float u2=fract(u+.25);DX=vec2(abs(dFdx(u))<abs(dFdx(u2))?dFdx(u):dFdx(u2),dFdx(e));DY=vec2(abs(dFdy(u))<abs(dFdy(u2))?dFdy(u):dFdy(u2),dFdy(e));
+  vec3 o=mix(mix(low,mid,smoothstep(-.02,.24,el)),top,smoothstep(.10,.80,el));
+  // sun and moon, with a soft ring of light
+  float s=acos(clamp(dot(v,sun),-1.,1.));o+=sc*(.30*exp(-s*4.)+.26*exp(-s*15.))*(1.-st);o=mix(o,mix(vec3(1.),sc,.5),(1.-smoothstep(.050,.055,s))*step(st,.5));
+  if(st>.02){vec2 g=vec2(az*cos(el*.8)*14.,el*14.),i=floor(g),f=fract(g);vec2 r=h2(i);float q=h1(i.x*7.+i.y*31.),a=length(f-.2-r*.6);float big=step(.86,q);
+   // the milky way, a soft slanted band with more small stars in it
+   float mw=exp(-pow((el-.55-.35*sin(az+.8))*3.2,2.));o+=vec3(.20,.18,.42)*mw*st*.55;vec2 g2=vec2(az*cos(el*.8)*46.,el*46.);vec2 r2=h2(floor(g2)+7.);o+=vec3(.8,.85,1.)*st*step(.93-.20*mw,r2.x)*(1.-smoothstep(.06,.16,length(fract(g2)-.3-r2*.4)))*(.25+.5*r2.y)*smoothstep(.04,.2,el);
+   float tw=.65+.35*sin(time*(1.+q*2.)+q*40.);o+=vec3(1.,.95,.82)*st*tw*step(.35,q)*smoothstep(.02,.12,el)*((1.-smoothstep(.03+.035*big,.06+.05*big,a))+big*.25*exp(-a*9.));
+   float mo=acos(clamp(dot(v,moon),-1.,1.)),bite=acos(clamp(dot(v,normalize(moon+vec3(.034,.022,.0))),-1.,1.));o+=vec3(.55,.62,1.)*.30*exp(-mo*7.)*st;o=mix(o,vec3(1.,.95,.78),(1.-smoothstep(.066,.069,mo))*smoothstep(.055,.059,bite)*st);}
+  // clouds: r = light on them, g = cover. The high ones drift a little faster than the long banks at the horizon
+  if(cn>.01){float hi_=step(23.,e);vec4 k=strip(sky,u+time*mix(.00010,.00022,hi_),e,0.,42.,0.,1.);float a=smoothstep(.02,.98,k.g)*cn;vec3 q=mix(cs,cl,smoothstep(.0,.92,k.r));float edge=exp(-s*3.2);q+=sc*edge*.35*(1.-st);q=mix(q,mix(low,mid,.25),(1.-smoothstep(3.,20.,e))*.30);o=mix(o,q,a);}
+  // the far land, in haze, with the lights of the capital
+  vec4 k=strip(land,u,e,-3.,15.,.5,1.);vec3 q=k.rgb*la;q=mix(q,low,hf);
+  if(st>.02&&abs(u-.328)<.05){for(int i=0;i<${GLOW.length};i++){vec2 w=vec2((u-glow[i].x)*360.,e-glow[i].y);float r=dot(w,w);q+=vec3(1.,.62,.22)*st*glow[i].z*(1.6*exp(-r*160.)+.22*exp(-r*9.));}}
+  o=mix(o,q,smoothstep(.1,.9,k.a));
+  // the near land
+  k=strip(land,u,e,-4.,14.,0.,.5);q=k.rgb*la;q=mix(q,low,hn*smoothstep(-2.,3.,e)+hn*.4);o=mix(o,q,smoothstep(.1,.9,k.a));
+  gl_FragColor=vec4(o,1.);
+  #include <colorspace_fragment>
+ }`}));m.frustumCulled=false;m.renderOrder=-20;scene.add(m);
+ const now={};let first=true;const mix=(a,b,k,w,wk,la=0,lb=0)=>{const late=1-Math.min(1,la+(lb-la)*k)*.8;const A=SKIES[a],B=SKIES[b],Z=w&&SKIES[w];for(const q of COL){const t=now[q]??=new T.Color();t.copy(A[q]).lerp(B[q],k);if(Z)t.lerp(Z[q],wk*late)}for(const q of NUM){let t=A[q]+(B[q]-A[q])*k;if(Z)t+=(Z[q]-t)*wk*(q=='st'||q=='cn'?1:late);now[q]=t}};mix('midday','midday',0);
+ const api={mesh:m,mix,maps:[],tick(t,dt,C,hour=12){m.position.copy(C.position);const e=first?1:1-Math.exp(-dt*1.6);first=false;for(const q of COL)U[q].value.lerp(now[q],e);for(const q of NUM)U[q].value+=(now[q]-U[q].value)*e;U.time.value=t;
+  // the sun crosses from one side to the other, always a little to the north so that it is seen above the palace
+  const a=(hour-6)/13*Math.PI;U.sun.value.set(-Math.cos(a)*.95,Math.max(-.2,Math.sin(a)*.62+.02),-.62).normalize();const b=(((hour+24-18.5)%24)/12)*Math.PI;U.moon.value.set(-Math.cos(b)*.7,Math.max(-.2,Math.sin(b)*.40+.12),-.75).normalize();U.sc.value.setRGB(1,.93,.70).lerp(LOW,Math.min(1,Math.abs(hour-12.5)/6.5)**3)}};return api}
+const LOW=new T.Color(1,.55,.28);

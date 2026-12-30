@@ -1,0 +1,163 @@
+// Their life together: love letters and gifts on the bed, sulks, sneezes, rituals and wishes for the palace.
+// Things only begin when the player starts a new day; nothing is ever lost, and every trouble is over by the next morning.
+import * as T from 'three';
+import {ROOM,RX,inRoom,where as here,addSolid} from './room.js';
+import {air} from './sky.js';
+import {COUCHES} from './palace.js';
+import * as X from './life-lines.js';
+const $=s=>document.querySelector(s),hyp=Math.hypot,other=k=>k=='A'?'S':'A',NAME={A:'Amar',S:'Seren'},SHELF=Object.keys(X.GIFTS),RAD=Math.PI/180;
+const url=n=>new URL(n,import.meta.url).href,pic=(n,c='')=>`<img src="${url(`ui/i-${n}.webp`)}" alt="" class="${c}">`;
+export const PLACE={letterA:[1.93,1.13,-3.10],letterS:[-.83,1.13,-3.10],giftA:[1.93,1.06,-2.55],giftS:[-.83,1.06,-2.55],box:[-2.65,1.05,-3.05],shelf:[6.35,-.95],couch:[27.4,8.6],mirror:[-8.35,-.75]};
+
+// ---------- small clay things with a light around them
+function sparkles(tint){const time={value:0},V=(...a)=>new T.Vector3(...a);
+ // a cream line around the shape, a soft warm glow behind it, and little four-pointed stars. k: 1 = new, .4 = kept
+ const line=new T.ShaderMaterial({side:T.BackSide,uniforms:{w:{value:.0017}},vertexShader:'uniform float w;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*normal);p.xy+=n.xy*w*-p.z;gl_Position=projectionMatrix*p;vec4 b=projectionMatrix*(p-vec4(0.,0.,.22,0.));gl_Position.z=b.z/b.w*gl_Position.w;}',fragmentShader:'void main(){gl_FragColor=vec4(1.,.955,.80,1.);\n#include <colorspace_fragment>\n}'});
+ const quad=new T.PlaneGeometry(2,2),glowV='uniform float r;varying vec2 u;void main(){u=position.xy;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);p.xy+=position.xy*r;p.z-=.25;gl_Position=projectionMatrix*p;}',glowF='uniform float k,t;varying vec2 u;void main(){float d=length(u),a=pow(max(0.,1.-d),1.6)*k*(.82+.12*sin(t*2.1));gl_FragColor=vec4(1.,.80,.36,a);\n#include <colorspace_fragment>\n}';
+ const starV='attribute vec4 at;attribute float s;uniform float t,k;varying vec2 u;varying float a;void main(){u=position.xy;float q=fract(t*.31+at.w);a=pow(max(0.,sin(q*3.14159)),2.);vec4 p=modelViewMatrix*vec4(at.xyz+vec3(0.,q*.10,0.),1.);p.xy+=position.xy*s*(.45+.55*a);p.z+=.35;gl_Position=projectionMatrix*p;}',starF='uniform float k;varying vec2 u;varying float a;void main(){vec2 q=abs(u);float d=1.-(sqrt(q.x)+sqrt(q.y)),b=smoothstep(0.,.16,d),h=pow(max(0.,1.-length(u)),2.)*.55;gl_FragColor=vec4(mix(vec3(1.,.80,.30),vec3(1.,1.,.94),b),max(b,h)*a*k);\n#include <colorspace_fragment>\n}';
+ // the outline needs one closed skin: points at the same spot share a normal
+ const skin=g=>{const p=g.attributes.position,ix=g.index.array,m=new Map(),of=new Uint32Array(p.count),P=[];for(let i=0;i<p.count;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v*400)).join();if(!m.has(k)){m.set(k,P.length/3);P.push(p.getX(i),p.getY(i),p.getZ(i))}of[i]=m.get(k)}const o=new T.BufferGeometry();o.setAttribute('position',new T.Float32BufferAttribute(P,3));o.setIndex(Array.from(ix,i=>of[i]));o.computeVertexNormals();return o};
+ return{time,wrap(mesh,k,n=7){const o=new T.Group();o.add(mesh);const g=mesh.geometry;g.computeBoundingBox();const b=g.boundingBox,c=b.getCenter(V()),s=b.getSize(V()),kk={value:k};
+  const l=new T.Mesh(g.userData.skin??=skin(g),line);mesh.add(l);
+  const sc=mesh.scale.x,r=Math.max(s.x,s.y,s.z)*sc,gl=new T.Mesh(quad,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{k:{value:.75*k},t:time,r:{value:r*1.02}},vertexShader:glowV,fragmentShader:glowF}));gl.position.copy(c).multiplyScalar(sc);gl.renderOrder=2;o.add(gl);
+  const N=Math.max(2,Math.round(n*(.35+.65*k))),at=[],S=[],Q=[],I=[];for(let i=0;i<N;i++){const a=i*2.4+.6,x=(c.x+Math.cos(a)*s.x*.62)*sc,y=(c.y+(.05+.62*Math.abs(Math.sin(i*1.9+.5))-.18)*Math.max(s.y,s.x*.5))*sc,z=(c.z+Math.sin(a)*s.z*.5)*sc,f=Q.length/3;for(const[u,v]of[[-1,-1],[1,-1],[1,1],[-1,1]]){Q.push(u,v,0);at.push(x,y,z,(i*.37)%1);S.push([.17,.11,.14,.09][i%4]*(.65+.45*k)*Math.min(1.25,.6+r*.6))}I.push(f,f+1,f+2,f,f+2,f+3)}
+  const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(Q,3));q.setAttribute('at',new T.Float32BufferAttribute(at,4));q.setAttribute('s',new T.Float32BufferAttribute(S,1));q.setIndex(I);const st=new T.Mesh(q,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:time,k:{value:.55+.45*k}},vertexShader:starV,fragmentShader:starF}));st.frustumCulled=false;st.renderOrder=6;o.add(st);
+  return o}}}
+
+export function makeLife(g,q){const{ch,pos,st,W,room,mood,lines,say,draw,puff,top,wait,hint}=g,V=(...a)=>new T.Vector3(...a),L=()=>{const l=q.D.life;l.mail??=[];l.hab??={};l.want??={};l.mem??=[];l.n??=0;return l},at=q.at,now=()=>g.now(),hour=q.hour;
+ const near=(k,p,r)=>hyp(pos(k).x-p[0],pos(k).z-p[1])<r,boxAt=[RX+PLACE.box[0]-.7,PLACE.box[2]+1.1];
+ // ---------- the pieces
+ let geos=null;const mat=new T.MeshBasicMaterial(),fx=sparkles(),shown=new T.Group(),glass=new T.Group();room.parts.bed.o.add(shown);
+ const raw=(s,A)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new A(u.buffer)};
+ const ready=Promise.all([import('./life-clay.js'),new T.TextureLoader().loadAsync(url('life.webp'))]).then(([m,t])=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;mat.map=t;mat.needsUpdate=true;geos={};for(const n in m.default){const d=m.default[n],p=raw(d.p,Uint16Array),f=new Float32Array(p.length),o=new T.BufferGeometry();for(let i=0;i<p.length;i++)f[i]=p[i]*d.s+d.o[i%3];o.setAttribute('position',new T.BufferAttribute(f,3));o.setAttribute('uv',new T.BufferAttribute(raw(d.t,Uint16Array),2,true));o.setIndex(new T.BufferAttribute(raw(d.i,d.n<65536?Uint16Array:Uint32Array),1));geos[n]=o}show();room.loadMore().then(()=>{const m=piece('pouf'),[x,z]=[-5.05,.75];m.position.set(x,0,z);room.parts.hall.o.add(m);const[a,b]=inRoom('hall',x,z);addSolid({x0:a-.5,x1:a+.5,z0:b-.5,z1:b+.5});q.solid('in')});api.map=t;return t}).catch(e=>console.warn('life',e));
+ const piece=(n,s=1/3)=>{const m=new T.Mesh(geos[n],mat);m.scale.setScalar(s);return m};
+ const waiting=(f=other(st.me))=>L().mail.find(m=>!m.o&&m.f==f),letters=()=>L().mail.filter(m=>m.t=='letter'&&m.o),gifts=()=>L().mail.filter(m=>m.t=='gift'&&m.o==1).map(m=>m.id);
+ // everything that stands in the bedroom because of these two
+ function show(){if(!geos)return;for(const o of[...shown.children])o.removeFromParent();
+  const add=(n,p,ry,k,s,rx=0)=>{const m=piece(n,s);m.rotation.set(rx,ry,0,'YXZ');const o=fx.wrap(m,k);o.position.set(...p);shown.add(o);return o};
+  for(const f of'AS'){const m=waiting(f);mark[f]=!m?null:m.t=='letter'?add('letter'+f,PLACE['letter'+f],(f=='A'?-14:12)*RAD,1,.40,.30):add(m.id,PLACE['gift'+f],(f=='A'?-14:12)*RAD,1,.40)}
+  if(letters().length)add('lbox',PLACE.box,14*RAD,.35,.35);
+  const c=Math.cos(30*RAD),s=Math.sin(30*RAD);for(const id of gifts()){const i=SHELF.indexOf(id),x=[-.86,0,.86][i%3],z=.10;add(id,[PLACE.shelf[0]+x*c-z*s,i<3?1.32:.28,-PLACE.shelf[1]+x*s+z*c],-30*RAD,.35)}
+  // what was delivered
+  const w=L().want;for(const k of'SA')if((w[k]?.s=='here'||w[k]?.s=='seen')&&!built[k]){built[k]=1;k=='S'?couch():mirror()}}
+ const mark={},built={};
+ function couch(){const[x,z]=PLACE.couch,m=W.piece('couchB');m.position.set(x,0,z);W.root.add(m);const sh=new T.Mesh(new T.PlaneGeometry(5.6,3).rotateX(-Math.PI/2),new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 u;void main(){gl_FragColor=vec4(.30,.13,.16,.42*smoothstep(1.,.35,length(u*vec2(.95,1.))));}'}));sh.position.set(x+.25,.03,z+.05);sh.renderOrder=2;W.root.add(sh);for(const[n,a,b]of[['lantern',x-3.3,z-1.0],['potA',x-2.75,z-.1],['potC',x+2.7,z-.1]]){const o=W.piece(n);o.position.set(a,0,b);o.scale.setScalar(n=='potC'?.75:n=='potA'?.85:1);W.root.add(o);q.solid('out',{x0:a-.25,x1:a+.25,z0:b-.25,z1:b+.25})}COUCHES.push([x,z]);g.addSeat([x,z]);q.solid('out',{x0:x-2.1,x1:x+2.1,z0:z-1.5,z1:z+.7})}
+ function mirror(){const p=room.parts.dress;const go=()=>{const[x,z]=PLACE.mirror,m=piece('mirror',1);m.position.set(x,0,z);m.rotation.y=38*RAD;room.parts.dress.o.add(m)};p?go():room.loadMore().then(go);for(const t of[-1.5,-.5,.5,1.5]){const[x,z]=inRoom('dress',PLACE.mirror[0]+t*Math.cos(38*RAD),PLACE.mirror[1]-t*Math.sin(38*RAD));addSolid({x0:x-.4,x1:x+.4,z0:z-.35,z1:z+.35})}q.solid('in')}
+ const hasMirror=()=>!!built.A;
+ // ---------- letters and gifts
+ // the letter paper: also for reading an old one again
+ function letter(m,old){const l=X.LETTERS[m.f][m.id],paper=`<div class="paper ${m.f}"><b>${l.h}</b>${l.p.map(t=>`<p>${t}</p>`).join('')}<cite>${l.by}</cite></div>`,ans='<div class="side">'+(m.r==null?`<p class="foot">Write back</p><div class="answers">${l.r.map((r,i)=>`<button data-r="${i}">${r[0]}</button>`).join('')}</div>`:`<p class="mine">${l.r[m.r][0]}<cite>${NAME[other(m.f)]}</cite></p>${old?'<button class="big">Back to the box</button>':''}`)+'</div>';
+  const p=q.sheet(`A letter from ${NAME[m.f]}`,paper+ans,'letter');for(const b of document.querySelectorAll('#sheet .answers button'))b.onclick=()=>{m.r=+b.dataset.r;m.just=1;q.snd.pop();q.shut()};const b=$('#sheet .big');if(b)b.onclick=()=>{q.snd.pop();q.shut()};return p}
+ async function answer(m){delete m.just;const l=X.LETTERS[m.f][m.id].r[m.r],me=other(m.f);st.busy=1;q.save();await q.gather();mood(m.f,l[2],6);await lines([[me,l[0],me=='S'?'shy':'teasing'],[m.f,l[1],l[2]]]);puff('heart',top(m.f),4);st.busy=0;q.first('letter')}
+ async function open(m){if(st.me==m.f){say(st.me,draw('nervous'+st.me,X.NERVOUS[st.me]));mood(st.me,'flustered',4);return}
+  if(m.t=='letter'){m.o=1;if(mark[m.f])puff('star',V(...spot3(m)),5);show();q.did('letter');q.save();await letter(m);if(m.just)await answer(m);else{q.save();if(!q.D.said.includes('lbox')){q.D.said.push('lbox');hint('Letters are kept in the box by the bed. You can still answer there',6)}}return}
+  const G=X.GIFTS[m.id],k=st.me;st.busy=1;await q.gather();if(mark[m.f])puff('star',V(...spot3(m)),6);m.o=2;show();ch[k].setPose('both');ch[k].hold(q.icon(m.id));ch[k].hop=.4;q.snd.find();mood(k,'surprised',3);await lines(G.L);puff('heart',top(k),4);await q.page(`<div class="found">${pic(m.id,'big')}<h2>${G.n}</h2><p>${G.d}</p></div>`,'Put it on the shelf',`From ${NAME[m.f]}`);m.o=1;show();ch[k].hold(null);ch[k].setPose('rest');puff('star',V(RX+PLACE.shelf[0],2.2,-PLACE.shelf[1]),6);st.busy=0;q.did('gift');q.first('gift');q.save()}
+ const spot3=m=>{const p=mark[m.f].position;return[RX+p.x,p.y+.4,p.z]};
+ async function box(){let m=null;do{m=null;const all=letters();const p=q.sheet('The letter box',`<div class="mails">${all.map((l,i)=>`<button data-i="${i}">${pic('letter'+l.f)}<span><b>${X.LETTERS[l.f][l.id].h.replace(/,$/,'')}</b><small>${NAME[l.f]}, day ${l.d}${l.r==null?', not answered yet':''}</small></span></button>`).join('')}</div>`);for(const b of document.querySelectorAll('#sheet .mails button'))b.onclick=()=>{m=all[+b.dataset.i];q.snd.pop();q.shut()};await p;if(m){await letter(m,1);if(m.just){await answer(m);return}}}while(m)}
+ function shelf(sel){const H=gifts();if(!H.length){hint('An empty shelf. It looks as if it is waiting for something',3.5);return}if(!H.includes(sel))sel=H.at(-1);const G=X.GIFTS[sel],p=q.sheet('Kept for good',`<div class="grid">${SHELF.map(k=>H.includes(k)?`<button class="cell${k==sel?' on':''}" data-it="${k}" aria-label="${X.GIFTS[k].n}">${pic(k)}</button>`:'<span class="cell q">?</span>').join('')}</div><div class="card">${pic(sel)}<div><b>${G.n}</b><p>${G.d} From ${NAME[G.f]}.</p></div></div>`);for(const b of document.querySelectorAll('#sheet .grid button'))b.onclick=()=>{q.snd.pop();shelf(b.dataset.it)};return p}
+ // the next thing from one of them: letter, gift, letter, gift. Each only once
+ function post(){if(waiting())return false;const l=L(),f=other(st.me),mine=l.mail.filter(m=>m.f==f),free=t=>t=='letter'?X.LETTERS[f].map((_,i)=>i).filter(i=>!mine.some(m=>m.t==t&&m.id===i)):SHELF.filter(k=>X.GIFTS[k].f==f&&!mine.some(m=>m.id===k));
+  let t=mine.length%2?'gift':'letter';if(!free(t).length)t=t=='gift'?'letter':'gift';const c=free(t);if(!c.length)return false;l.mail.push({f,t,id:c[0],d:q.D.day,r:null,o:0});return true}
+ // ---------- troubles. tr: {id, who, i, day, s: how far, no: wrong answers}
+ const tr=()=>{const t=L().tr;return t&&t.day==q.D.day&&t.s<9?t:null},active=()=>{const t=tr();return t&&t.who!=st.me?t:null};
+ // whoever is ill stays in bed, also when it is the one you play: patient() is that case
+ const patient=()=>{const t=tr();return t&&t.id=='sneeze'&&t.who==st.me?t:null},ill=k=>{const t=tr();return!!t&&t.id=='sneeze'&&t.who==k&&t.s<3};let illT=0;
+ const inBedHint=()=>{if(now()<illT)return;illT=now()+4;const t=patient();hint(t.s<2?`${NAME[t.who]} has to stay in bed today. Call ${NAME[other(t.who)]}`:`${NAME[t.who]} has to rest a little longer`,3.5)};
+ function bedDown(k,j){if(q.N[k].seat?.bed)return;q.rise(k);at[k]='in';ch[k].root.visible=here=='in';q.put(k,[j.x,j.z]);q.N[k].job={...j,go:true,t:0};q.route[k]=null;q.drive(k)}
+ // called from the bed: the other one drops everything and comes
+ async function callCare(){const t=patient(),me=st.me,o=other(me),Z=X.SNEEZE[me];st.busy=1;await lines([Z.call[0]]);await q.fade(true);q.rise(o);at[o]='in';ch[o].root.visible=true;q.put(o,o=='S'?[ROOM.bedL[0]-1.6,ROOM.bedL[1]+1.4]:[ROOM.bedR[0]+.5,ROOM.bedR[1]+1.9]);ch[o].setPose('both');ch[o].hold(q.icon(Z.icon));await wait(.3);await q.fade(false);await lines([Z.call[1]]);await tend(o,t)}
+ async function nap(){const t=patient();st.busy=1;mood(st.me,'sleepy',20);await wait(.4);await q.fade(true,.8);q.D.min=Math.max(q.D.min,Math.min(1200,t.till))+1;await wait(.6);await q.fade(false,.8);st.busy=0;well(t)}
+ function well(t,alone){t.s=9;q.rise(t.who);q.trail();lines(alone?X.SNEEZE[t.who].alone.slice(0,q.gap()<16?9:1):X.SNEEZE[t.who].well);q.save()}
+ const POT=[20.9,-18.0],COUCH=COUCHES[0];
+ const quarrel=t=>t.id=='sulk'?X.SULK[t.who][t.i]:t.id=='blanket'?X.BLANKET[t.who]:null;
+ // where somebody stays while something is wrong: [inside or outside, what the body does]
+ function stay(t){const k=t.who,lie=()=>({id:'stay',stay:1,place:'in',x:ROOM['pillow'+k][0],z:ROOM['pillow'+k][1],dur:1e9,sit:{bed:1,p:ROOM['pillow'+k],y:k=='A'?-1.68:-.96,yaw:k=='A'?.22:-.22,out:k=='A'?ROOM.wakeA:ROOM.wakeS}});
+  if(t.id=='sneeze')return t.s<3?lie():null;if(t.id=='pillow')return null;
+  if(t.id=='blanket'){const p=k=='A'?ROOM.come.bed[0]:[ROOM.wakeS[0]+1.6,ROOM.wakeS[1]+1.2];return{id:'stay',stay:1,place:'in',x:p[0],z:p[1],yaw:k=='A'?-2.2:2.3,pose:'shy',dur:1e9}}
+  if(k=='S')return{id:'stay',stay:1,place:'out',x:POT[0],z:POT[1],yaw:2.05,pose:'both',hold:'can',dur:1e9,pour:1};
+  const x=COUCH[0]-.3,z=COUCH[1];return{id:'stay',stay:1,place:'out',x,z:z+1.4,dur:1e9,sit:{p:[x,z+.12],y:.02,yaw:Math.PI-.3,out:[x,z+1.4]}}}
+ let calm=0,pourT=0,nearT=0,carry=null;
+ // the other one is in bed, on the couch, by the pot: no tea, no bath, no wishes come true until that is over
+ const away=()=>{if(q.D.dig)return{id:'dig',who:'A'};const t=active();return t&&stay(t)?t:null},why=t=>hint(t.id=='dig'?'Amar is digging. He is home by five':t.id=='sneeze'?`${NAME[t.who]} has to rest for a while`:`Not now. Something is wrong with ${NAME[t.who]}`,3.5);
+ function settle(k,j){const o=k;if(ill(k)){bedDown(k,j);return}if(at[o]==j.place&&here==j.place&&q.gap()<40){q.rise(o);if(q.start(o,j))return}q.rise(o);at[o]=j.place;ch[o].root.visible=here==j.place;q.put(o,[j.x,j.z],j.yaw||0);j.go=true;q.N[o].job=j;q.route[o]=null}
+ // the clue, then three answers. A wrong one is only funny
+ async function ask(){const t=active(),Q=quarrel(t),me=st.me;t.no??=[];st.busy=1;g.dropHands();const p=pos(t.who),m=pos(me),d=hyp(m.x-p.x,m.z-p.z)||1;if(d>2.6){g.walkTo(me,p.x+(m.x-p.x)/d*2.2,p.z+(m.z-p.z)/d*2.2);await g.arrive()}g.face(me,p);if(!t.s){t.s=1;await lines(Q.clue)}else await lines([Q.clue.at(-1)]);
+  let pick=-1;while(pick<0){const s=q.sheet(Q.q,`<div class="answers">${Q.o.map((o,i)=>`<button data-r="${i}" ${t.no.includes(i)?'disabled':''}>${o[0]}</button>`).join('')}</div>`,'ask');for(const b of document.querySelectorAll('#sheet .answers button'))b.onclick=()=>{pick=+b.dataset.r;q.snd.pop();q.shut()};await s;if(pick<0){st.busy=0;q.save();return}
+   const o=Q.o[pick];if(o[1]!==1){t.no.push(pick);await lines([[o[1],o[2],o[3]]]);pick=-1}}
+  t.s=9;q.save();q.rise(t.who);mood(t.who,'surprised',1.5);puff('star',top(t.who),4);const said=/^"(.+)"$/.exec(Q.o[pick][0]);if(said)await lines([[me,said[1],me=='S'?'shy':'lovestruck']]);await lines(Q.end);st.busy=0;await hug();q.first('sulk');q.did('peace')}
+ async function hug(){const f=g.around('hug');if(f)await g.play(f,1);else puff('heart',top('S'),5)}
+ // soup or nine blankets, brought by whoever is well
+ async function care(){const t=active(),Z=X.SNEEZE[t.who],me=st.me;
+  if(t.s==0){st.busy=1;ch[me].setPose('both');for(let i=0;i<7;i++){ch[me].setPose(i%2?'both':'work');if(i%3==1)puff('star',V(pos(me).x,1.9,pos(me).z),2);await wait(.38)}ch[me].setPose('both');ch[me].hold(q.icon(Z.icon));carry=me;ch[me].hop=.4;q.snd.find();t.s=1;st.busy=0;q.save();say(me,Z.got[0]);return}
+  st.busy=1;g.dropHands();await tend(me,t)}
+ async function tend(me,t){const Z=X.SNEEZE[t.who],p=pos(t.who),side=me=='S'?ROOM.bedL:ROOM.bedR;await g.stroll(me,...side);g.talk2(me,p);ch[me].hold(null);carry=null;ch[me].setPose('both');g.shot({x:ROOM.centre[0],z:-1.9,zoom:.62,pitch:.62});mood(t.who,'happy',8);puff('star',top(t.who),3);await lines(Z.end);puff('heart',top(t.who),5);mood(t.who,'sleepy',60);t.s=2;t.till=q.D.min+75;ch[me].setPose('rest');g.shot(null);st.busy=0;q.first('care');q.did('care');q.save()}
+ async function pillow(){const t=active(),c=q.cub;st.busy=1;await q.gather();await Promise.all([g.stroll('A',...ROOM.bedL),g.stroll('S',...ROOM.bedR)]);g.face(st.me,{x:ROOM.centre[0],z:-2.4});g.face(other(st.me),{x:ROOM.centre[0],z:-2.4});q.snd.mew();c.mood='open';c.pose='sit';await lines(X.PILLOW[t.who].end);offBed();t.s=9;q.save();puff('heart',V(c.root.position.x,1.6,c.root.position.z),4);await q.gather();st.busy=0;await hug();q.first('pillow')}
+ const offBed=()=>{const c=q.cub;c.nap=false;c.root.position.set(ROOM.centre[0]+3.4,0,.9);c.pose='sit';c.mood='open';c.hop=.6;c.t=6};
+ const onPillow=()=>{const c=q.cub,t=tr();if(!c.on)return;c.at='in';c.nap=true;c.path=null;c.walking=false;c.pose='curl';c.mood='sleep';c.root.position.set(ROOM['pillow'+t.who][0]+(t.who=='A'?-.1:.1),1.22,-2.95);c.yaw=c.wantYaw=-.4;c.root.visible=here=='in'};
+ // ---------- rituals. The same thing on three days within a week, at about the same time
+ const KIND={tea:'tea',sherbet:'tea',supper:'tea',gatewalk:'gate',brush:'brush'},SPOT={tea:()=>({place:'in',x:ROOM.cushA[0]+.2,z:ROOM.cushA[1]+1.35,yaw:.5,pose:'both',hold:'teacup'}),gate:()=>({place:'out',x:26.4,z:.3,yaw:-.3}),brush:()=>({place:'in',x:ROOM.wakeS[0]+.8,z:ROOM.wakeS[1]+.5,yaw:-.2,pose:'both',hold:'brush'})};
+ function saw(e){const id=KIND[e];if(!id)return;const l=L(),h=hour();if(id=='tea'&&(h<16||h>21))return;const H=l.hab[id];if(H){H.last=q.D.day;H.miss=0;return}if(Object.keys(l.hab).length>=3)return;
+  const days=new Map();for(const[d,n,t]of q.D.hist||[])if(KIND[n]==id&&Math.abs(t-Math.floor(h))<=(id=='tea'?2:1))days.set(d,t);if(days.size<3)return;l.hab[id]={last:q.D.day,h:Math.max(id=='brush'?19.6:7.5,Math.min(id=='tea'?18.2:21.2,[...days.values()].reduce((a,b)=>a+b,0)/days.size+.4)),on:q.D.day};l.fresh=id;q.save()}
+ // is somebody waiting right now?
+ function ritual(){const l=L();if(st.auto||q.D.step<8||active())return null;const h=hour();for(const id in l.hab){const H=l.hab[id];if(H.last==q.D.day||H.on==q.D.day||H.skip==q.D.day)continue;if(h>=H.h&&h<H.h+1.5)return id}return null}
+ async function doRitual(id){const R=X.HABIT[id],l=draw('hab-'+id,R.L);if(id=='brush'){await brush(l);return}st.busy=1;await q.gather();if(id=='tea'){st.busy=0;await q.eat('supper',l)}else{st.busy=0;if(!st.hands)g.hands(1);st.busy=1;await lines(l);puff('heart',top('S'),4);st.busy=0;q.did('gatewalk')}q.first('ritual')}
+ // Amar sits on his cushion, Seren stands behind him
+ async function brush(l){st.busy=1;g.dropHands();if(here!='in'||q.roomOf(st.me)!='bed'||q.roomOf(other(st.me))!='bed'){await q.hop('bed')}q.rise(other(st.me));const a=ROOM.cushA;g.walkTo('A',a[0],a[1]+1);g.walkTo('S',a[0]-1.6,a[1]+.4);await g.arrive();q.put('A',a,.35);pos('A').y=-.42;ch.A.sit(true);ch.A.hop=.35;q.put('S',[a[0]-1.62,a[1]-.42],1.2);st.stay=true;st.held2=true;g.shot({x:a[0]+.2,z:a[1]-.6,zoom:.56});await wait(.5);ch.S.setPose('pat');ch.S.hold(q.icon('brush'),[-.05,2.42,1.0]);mood('A','sleepy',30);mood('S','happy',20);let on=true;const p=lines(l??draw('hab-brush',X.HABIT.brush.L)).then(()=>on=false);let i=0;while(on||i<9){ch.S.act=[i%2?.10:-.02,.04,0,0,.10+(i%2?.07:0),.12];ch.A.act=[i%2?.03:-.02,0,0,0,0,-.05];if(i%5==2)puff('star',top('A'),1);i++;await wait(.42)}await p;puff('heart',top('A'),4);
+  for(const k of'AS'){ch[k].act=null;ch[k].hold(null);ch[k].setPose('rest')}ch.A.sit(false);q.put('A',[a[0],a[1]+1.1],0);q.put('S',[a[0]-1.7,a[1]+.5],.4);g.shot(null);st.held2=false;st.stay=false;g.trail();st.busy=0;q.did('brush');if(l==null)q.first('brush');q.save()}
+ // ---------- a new day begins (only when the player slept). Returns the words for the morning, if there is something special
+ function newDay(){const D=q.D,l=L(),d=D.day,o=other(st.me);l.today=null;l.fresh=null;for(const id in l.hab){const H=l.hab[id];if(H.miss===undefined)H.miss=0;if(d-H.last>7){delete l.hab[id];l.mem.push({id,d})}}
+  for(const k of'SA')if(l.want[k]?.s=='paid')l.want[k].s='here';show();if(D.step<8||d<4||q.holiday())return;
+  if(d%3==1&&post()){l.today='mail';show();return}
+  if(d>=5&&d%3!=1&&d-(l.trDay??-9)>=4&&D.sky?.[0]!='storm'){const seq=['sneeze','sulk','pillow','sulk','blanket'];let id=seq[l.n%5];if(id=='pillow'&&!D.ev.cub){l.n++;id='sulk'}const who=o;l.tr={id,who,i:(l.s??={A:0,S:0})[who]%2,day:d,s:0,no:[]};if(id=='sulk')l.s[who]++;l.n++;l.trDay=d;l.today='trouble';D.wish=null;return}
+  // a wish for the palace: first from the other one, the second one a good week later
+  if(d>=6&&!waiting()){const w=l.want,open_=Object.values(w).some(v=>v.s!='seen'),last=Math.max(-9,...Object.values(w).map(v=>v.d||0));const k=!w[o]?o:!w[st.me]?st.me:null;if(k&&!open_&&d-last>=7){w[k]={s:'asked',d};l.today='want';l.asker=k}}}
+ function wake(){const l=L(),t=tr();if(l.today=='trouble'&&t){const Z=t.id=='sneeze'?X.SNEEZE[t.who]:t.id=='blanket'?X.BLANKET:t.id=='pillow'?X.PILLOW[t.who]:null;return lines(Z?Z.wake:X.SULKY[t.who])}if(l.today=='want'){const W_=X.WANT[l.asker];return lines(W_.ask).then(()=>{setTimeout(()=>hint('You can order it in Our things',5),50)})}return null}
+ // after getting up: what the other one says, before the day begins
+ function rose(){const l=L(),o=other(st.me),t=tr();calm=now()+3;if(t?.id=='pillow'){onPillow();return true}if(t&&t.id!='sulk'){calm=0;return true}if(t){calm=now()+2;return true}if(l.today=='want')return true;
+  if(l.today=='mail'){const m=waiting();if(m&&m.f==o){lines([[o,draw('mail-'+m.t+o,X.MAIL[m.t][o]),o=='S'?'shy':'teasing']])}return true}
+  for(const id in l.hab){const H=l.hab[id];if(H.miss==q.D.day-1&&H.miss){H.miss=0;lines([[o,draw('miss'+id+o,X.HABIT[id].miss[o]),o=='S'?'shy':'worried']]);return true}}
+  const e=l.mem.find(e=>q.D.day-e.d>=2&&!e.said);if(e){e.said=1;lines([[o,X.HABIT[e.id].gone[o][0],'happy']]);return true}return false}
+ // ---------- every frame
+ function tick(dt){fx.time.value=now();mat.color.copy(air.lit.value);if(!geos||st.busy||st.panel||st.loving||st.inBed)return;const D=q.D,l=L(),o=other(st.me);
+  if(l.fresh&&!g.talking()&&q.gap()<9&&!st.sit){const id=l.fresh;l.fresh=null;st.busy=1;q.gather().then(()=>lines(X.HABIT[id].new)).then(()=>{puff('heart',top('S'),5);st.busy=0;q.first('habit');hint(`Your ritual now: ${X.HABIT[id].n}`,6)});return}
+  if(st.auto){for(const id in l.hab){const H=l.hab[id];if(hour()>=H.h)H.last=D.day}if(!patient()&&tr()?.id!='sneeze')return}
+  // the walk to the gate, hand in hand
+  if(st.hands&&here=='out'&&D.ev.gatewalk!=D.day&&D.step>=8&&near(st.me,[31.2,-.75],5.5))q.did('gatewalk');
+  const w=l.want;if(!active())for(const k of'SA')if(w[k]?.s=='here'&&built[k]){const at_=k=='S'?PLACE.couch:inRoom('dress',...PLACE.mirror);if(here==(k=='S'?'out':'in')&&near(st.me,at_,6.5)&&!g.talking()){w[k].s='seen';w[k].d=D.day;st.busy=1;q.gather().then(()=>{puff('star',V(at_[0],2,at_[1]),8);return lines(X.WANT[k].here)}).then(()=>{puff('heart',top(k),5);st.busy=0;q.first('want');q.save()});return}}
+  const sick=patient();if(sick){if(hour()>=20.3||sick.s<2&&D.min>900){well(sick,1);return}if(sick.s==2&&D.min>sick.till){well(sick);return}if(now()>calm&&!q.N[st.me].seat?.bed){g.dropHands();if(st.sit)g.standUp();bedDown(st.me,stay(sick));if(here!='in')q.look('in');g.snap()}if(q.N[st.me].seat?.bed)mood(st.me,'sleepy',3)}
+  const t=active(),free=now()>calm&&!q.following()&&!st.hands&&!st.sit;
+  if(carry&&!(t?.id=='sneeze'&&t.s==1&&carry==st.me)){ch[carry].hold(null);ch[carry].setPose('rest');carry=null}
+  if(!carry&&t?.id=='sneeze'&&t.s==1){carry=st.me;ch[carry].setPose('both');ch[carry].hold(q.icon(X.SNEEZE[t.who].icon))}
+  if(t){if(hour()>=20.3){t.s=9;if(t.id=='pillow')offBed();if(q.N[o].job?.stay)q.rise(o);if(quarrel(t)&&q.gap()<16)lines([[o,draw('over'+o,X.OVER[o]),'happy']]);q.save();return}
+   if(t.id=='sneeze'&&(t.s==2&&D.min>t.till||t.s<2&&D.min>900)){const was=t.s;t.s=9;q.rise(o);if(q.gap()<16)lines(was<2?X.SNEEZE[o].alone:X.SNEEZE[o].well);else hint(`${NAME[o]} feels well again`,4);q.save();return}
+   const j=stay(t),n=q.N[o];if(j&&free&&!n.job?.stay)settle(o,j);
+   if(n.job?.stay&&!n.job.go){if(j?.pour&&(pourT-=dt)<0){pourT=2.6;puff('drop',V(POT[0],1.5,POT[1]-1.1),3)}if(q.gap()<7&&(nearT-=dt)<0&&!g.talking()){nearT=13;const N_=quarrel(t)?.near||X.SNEEZE[o].rest;if(t.s<2)say(o,draw('near'+t.id+o+(t.i||0),N_));mood(o,t.id=='sneeze'?'sleepy':o=='S'?'pouting':'worried',9)}}return}
+  const missed=id=>{const H=l.hab[id];if(H&&H.last!=D.day){H.miss=D.day;H.skip=D.day}q.rise(o)},r=ritual(),was=q.N[o].job?.rit;if(was&&was!=r)missed(was);
+  if(r){const j={id:'stay',stay:1,rit:r,dur:1e9,...SPOT[r]()};if(free&&!q.busyInv()&&!q.N[o].job?.stay&&!(j.place=='out'&&q.stormy()))settle(o,j);if(q.N[o].job?.rit&&!q.N[o].job.go&&q.gap()<6&&(nearT-=dt)<0&&!g.talking()){nearT=16;say(o,draw('rit'+r+o,X.HABIT[r].wait[o]));mood(o,'happy',5)}}
+  else if(q.N[o].job?.stay)q.rise(o)}
+ // ---------- the button
+ function option(k){const pt=patient();if(pt&&q.N[k].seat?.bed)return pt.s<2?[`Call ${NAME[other(k)]}`,callCare,X.SNEEZE[k].icon]:['Close your eyes',nap,'moon'];const m=waiting(other(k))||waiting(k),inn=here=='in',t=active(),o=other(k);
+  if(t){const Q=quarrel(t);if(Q&&at[o]==here&&q.gap()<3.6)return[Q.ask,ask,'heart'];if(t.id=='pillow'&&inn&&byBed(k))return[X.PILLOW.ask,pillow,'paw'];
+   if(t.id=='sneeze'&&inn){const Z=X.SNEEZE[t.who];if(t.s==0&&(Z.at=='kitchen'?q.roomOf(k)=='kitchen'&&[[1.6,0],[1.2,-3.7],[-6.2,-.95]].some(p=>near(k,inRoom('kitchen',...p),2.6)):q.roomOf(k)=='dress'&&near(k,inRoom('dress',-1.7,-2.8),6.4)))return[Z.do,care,Z.icon];if(t.s==1&&byBed(k))return[Z.give,care,Z.icon]}}
+  const job=q.N[o].job;if(job?.rit&&!job.go&&at[o]==here&&q.gap()<4)return[job.rit=='brush'&&k=='S'?'Brush his hair':X.HABIT[job.rit].ask,()=>doRitual(job.rit),{tea:'teacup',gate:'walk',brush:'brush'}[job.rit]];
+  if(!inn||q.roomOf(k)!='bed')return null;if(m&&byBed(k))return[k==m.f?(m.t=='letter'?'Look at your letter':'Look at your gift'):m.t=='letter'?'Read the letter':'Take the gift',()=>open(m),m.t=='letter'?'letter'+m.f:m.id];
+  const lb=letters().length&&near(k,boxAt,1.25);if(lb&&hour()<17)return['Open the letter box',box,'lbox'];
+  if(near(k,[RX+PLACE.shelf[0]-.75,-PLACE.shelf[1]+1.3],1.35))return['Look at the shelf',()=>shelf(),'star'];return null}
+ // a small second choice next to "Go to sleep"
+ const beside=k=>letters().length&&near(k,boxAt,1.6)?['lbox',box]:hour()>=19.5&&q.D.step>=8&&q.D.ev.brush!=q.D.day?['brush',()=>brush()]:null;
+ const byBed=k=>{const p=pos(k),x=p.x-ROOM.centre[0],z=p.z+2.35;return q.roomOf(k)=='bed'&&hyp(Math.max(0,Math.abs(x)-2.7),Math.max(0,Math.abs(z)-2.4))<1.5};
+ // ---------- the pill on top: [text, icon, place, x, y, z]
+ function goal(){if(!geos)return null;if(patient())return[patient().s<2?`Call ${NAME[other(st.me)]} to your bed`:'Rest a little','moon'];const l=L(),t=active(),o=other(st.me);if(tr()?.id=='sneeze'&&tr().s==2)return[`Let ${NAME[o]} rest a little`,'moon'];if(hour()>=21.2)return null;const h=NAME[o];
+  if(t){const Q=quarrel(t),p=pos(o);if(Q){const j=stay(t);return[Q.t,'heart',j.place,j.x,3.1,j.z]}if(t.id=='pillow')return[X.PILLOW.t,'paw','in',ROOM['pillow'+t.who][0],2.4,-2.9];const Z=X.SNEEZE[t.who];if(t.s==0){const p=Z.at=='kitchen'?inRoom('kitchen',1.6,.6):inRoom('dress',-1.7,-4.2);return[Z.go,Z.icon,'in',p[0],2.6,p[1]]}if(t.s==1)return[Z.back,Z.icon,'in',ROOM['pillow'+o][0],2.5,-2.4]}
+  const m=waiting();if(m&&m.f==o){const p=PLACE[(m.t=='letter'?'letter':'gift')+m.f];return[m.t=='letter'?`Read the letter from ${h}`:`${h} left something on the bed`,m.t=='letter'?'letter'+m.f:'heart','in',RX+p[0],2.3,p[2]]}
+  const j=q.N[o].job;if(j?.rit)return[X.HABIT[j.rit].goal[o],{tea:'teacup',gate:'walk',brush:'brush'}[j.rit],j.place,j.x,3.1,j.z];
+  for(const k of'SA')if(l.want[k]?.s=='here'){const p=k=='S'?PLACE.couch:inRoom('dress',...PLACE.mirror);return[X.WANT[k].goal,X.WANT[k].i,k=='S'?'out':'in',p[0],3.4,p[1]]}
+  return null}
+ const later=()=>{const w=L().want;for(const k of'SA')if(w[k]?.s=='asked')return[q.D.coins>=X.WANT[k].c?`Order ${X.WANT[k].n.replace(/^A/,'a')} in Our things`:`${k==st.me?'Your':NAME[k]+"'s"} wish: ${X.WANT[k].n.replace(/^A/,'a')}, ${X.WANT[k].c} coins`,X.WANT[k].i];return null};
+ // the card in Our things
+ const card=()=>{const w=L().want;for(const k of'SA'){const Z=X.WANT[k];if(w[k]?.s=='asked')return`<div class="card want">${pic(Z.i)}<div><b>${Z.n}</b><p>${NAME[k]}'s wish for the palace. ${Z.d}</p></div></div><button class="big" data-do="want" data-k="${k}" ${q.D.coins<Z.c?'disabled':''}>${q.D.coins<Z.c?`${Z.c} coins, there is no hurry`:`Order it for ${Z.c} coins`}</button>`;if(w[k]?.s=='paid')return`<p class="foot">${Z.n} is on its way. It arrives in the morning.</p>`}return''};
+ const buy=k=>{const Z=X.WANT[k],w=L().want[k];if(w?.s!='asked'||q.D.coins<Z.c)return;q.D.coins-=Z.c;w.s='paid';q.snd.coin()};
+ // menu and hands ask first: somebody who is ill stays in bed, somebody who sulks wants to be asked
+ const block=()=>{if(patient())return()=>{illT=0;inBedHint()};const t=active();if(t&&ill(t.who))return()=>hint(`${NAME[t.who]} has to stay in bed today`,3);if(!t||at[other(st.me)]!=here||!q.N[other(st.me)].job?.stay)return null;return t.id=='sneeze'?()=>hint(`${NAME[t.who]} has to rest for a while`,3):()=>q.gap()<3.6?ask():hint(`${NAME[t.who]} does not want to talk about it. Go and ask what is wrong`,4)};
+ const due=()=>q.D.day>=4&&q.D.day%2==0&&!q.D.ev.brush&&hour()>=20.3&&hour()<21.5;
+ const api={ill,patient,inBedHint,away,why,ready,tick,option,beside,goal,later,card,buy,newDay,wake,rose,saw,brush,block,due,show,hasMirror,active,letters,get L(){return L()},invite:X.BRUSH,resume(){for(const m of L().mail)if(m.o==2)m.o=1;const t=tr();if(t?.id=='pillow'&&q.cub.on)onPillow();calm=patient()?0:now()+1;show()},swapped(){for(const k of'AS'){ch[k].hold(null)}carry=null;calm=now()+4;const t=tr();if(t&&t.who==st.me&&t.id=='sneeze'){calm=0;return}if(t&&t.who==st.me&&t.id!='pillow'){const a=NAME[t.who],b=NAME[other(t.who)];mood(st.me,st.me=='S'?'pouting':'worried',12);hint(`${a} is still a little hurt. Switch to ${b} to ask what is wrong`,5)}}};return api}

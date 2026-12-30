@@ -1,0 +1,155 @@
+// The forgotten summer palace in soft clay: courtyard, garden and palm grove, put together from pieces that repeat.
+// Shapes and light come from Blender (env/pieces.py), where everything stands comes from env/layout.cjs.
+import {GROUND} from './behind.js';
+import * as T from 'three';
+import {where as here} from './room.js';
+import L from './layout.js';
+import PIECES from './pieces.js';
+import DECALS from './decals.js';
+import kit from './kit-clay.js';
+import {air,AIR,uni,makeSky} from './sky.js';
+import {STRINGS,SMALL} from './grow.js';
+export const OUTGATE=[23.6,52.4];
+export const BEDS=L.BEDS,MINT=7,FOUNTAIN=L.FOUNTAIN,GATE=L.GATE,WELLAT=L.WELL,CROW=L.CROW;
+export const FLOWERSPOT=[(BEDS[3][0]),(BEDS[3][1]+BEDS[9][1])/2],COUCHES=[[-19,-15.6],[-20,35.4]];
+// things you cannot walk through: circles [x,z,r] and boxes {x0,x1,z0,z1}
+const box=([x0,x1,z0,z1])=>({x0,x1,z0,z1});
+export const CIRC=[...L.circ.filter(c=>!(c[1]==OUTGATE[1]&&Math.abs(c[0]-OUTGATE[0])<3)),[OUTGATE[0]-5.7,OUTGATE[1],1.3],[OUTGATE[0]+5.7,OUTGATE[1],1.3]],WATER=L.water.map(box),BOXES=[...L.boxes.map(box),box([OUTGATE[0]-2.7,OUTGATE[0]+2.7,50.7,53]),...WATER];
+export const BOUNDS={x0:L.bounds[0],x1:L.bounds[1],z0:L.bounds[2],z1:L.bounds[3]};
+const load=u=>new Promise((ok,no)=>new T.TextureLoader().load(new URL(u,import.meta.url).href,t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;ok(t)},undefined,no));
+const small=Math.min(innerWidth,innerHeight)<600;
+const files=Promise.all([small?'pieces-s.webp':'pieces.webp','kit-clay.webp','tiles.webp','sand.webp','grass.webp','map.png','light.webp','decals.webp','skin.webp'].map(load));
+export const placeReady=files;
+const raw=(s,A)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new A(u.buffer)};
+function geo(d){const p=raw(d.p,Uint16Array),g=new T.BufferGeometry(),f=new Float32Array(p.length);for(let i=0;i<p.length;i++)f[i]=p[i]*d.s+d.o[i%3];g.setAttribute('position',new T.BufferAttribute(f,3));g.setAttribute('uv',new T.BufferAttribute(raw(d.t,Uint16Array),2,true));if(d.m)g.setAttribute('skin',new T.BufferAttribute(raw(d.m,Uint8Array),1));g.setIndex(new T.BufferAttribute(raw(d.i,d.n<65536?Uint16Array:Uint32Array),1));if(d.m)g.computeVertexNormals();g.computeBoundingSphere();return g}
+// the way of the water: from the fountain through the gate and along the beds
+const WAY=L.WAY,LEN=WAY.slice(1).map((p,i)=>Math.hypot(p[0]-WAY[i][0],p[1]-WAY[i][1])),TOTAL=LEN.reduce((a,b)=>a+b,0);
+// how far the water must have run before the green reaches a spot
+function when(x,z){let best=1e9,s=0;for(let i=0;i<LEN.length;i++){const[a,b]=WAY[i],[c,d]=WAY[i+1],t=Math.max(0,Math.min(1,((x-a)*(c-a)+(z-b)*(d-b))/LEN[i]**2)),q=s+t*LEN[i]+1.15*Math.hypot(x-a-t*(c-a),z-b-t*(d-b));best=Math.min(best,q);s+=LEN[i]}return best}
+const f1=v=>v.toFixed(1),{X0,X1,Z0,Z1}=L;
+
+// the fine texture of each material, laid over the painted light from three sides: 1 stone 2 plaster 3-5 wood along x,y,z 6 leaves 7 cloth 8 clay
+const SKIN=`uniform sampler2D skin;float sk(vec2 q,vec2 a,vec2 b,float l){vec2 f=fract(q);return texture2DGradEXT(skin,vec2(f.x,1.-(l+clamp(f.y,.004,.996))/6.),a/vec2(1.,6.),b/vec2(1.,6.)).g-.502;}
+ float skinAt(vec3 p,vec3 n,float k){vec3 X=dFdx(p),Y=dFdy(p);k=floor(k+.5);if(k<.5)return 0.;vec3 w=pow(abs(n),vec3(5.));w/=w.x+w.y+w.z+1e-4;float l=k<1.5?0.:k<2.5?1.:k<5.5?2.:k<6.5?3.:k<7.5?4.:5.,s=k<1.5?.42:k<2.5?.30:k<5.5?.50:k<6.5?.6:k<7.5?.55:.62,a=k<1.5?1.15:k<2.5?.42:k<5.5?1.1:k<6.5?1.:k<7.5?1.1:.9;
+  /* the grain of wood follows the length of the plank */bool wy=k>3.5&&k<4.5,wz=k>4.5&&k<5.5;
+  float v=0.;if(w.x>.04)v+=w.x*(wy?sk(p.yz*s,X.yz*s,Y.yz*s,l):sk(p.zy*s,X.zy*s,Y.zy*s,l));if(w.y>.04)v+=w.y*(wz?sk(p.zx*s,X.zx*s,Y.zx*s,l):sk(p.xz*s,X.xz*s,Y.xz*s,l));if(w.z>.04)v+=w.z*(wy?sk(p.yx*s,X.yx*s,Y.yx*s,l):sk(p.xy*s,X.xy*s,Y.xy*s,l));return v*a;}`.replace('texture2DGradEXT','textureGrad');
+export function buildPalace(scene){const root=new T.Group();scene.add(root);
+ // ---- whatever stands between the camera and the two of them turns see-through
+ const see={who:{value:[new T.Vector4(0,0,99,1),new T.Vector4(0,0,99,1)]},unit:{value:60},res:{value:new T.Vector2(1,1)}},skinU={value:null};
+ const clay=(x={},solid)=>{const m=new T.MeshBasicMaterial(x);m.veilU={value:new T.Vector2(0,1.2)};m.see=!solid;if(!solid||solid==2){m.onBeforeCompile=s=>{Object.assign(s.uniforms,{veilU:m.veilU,skin:skinU},air);
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vS;attribute float skin;attribute vec2 veil;varying vec2 vV;varying vec3 vP,vN,vW;varying float vK;uniform float time,wind;').replace('#include <begin_vertex>',`#include <begin_vertex>
+#ifdef USE_INSTANCING
+if(skin>5.5&&skin<6.5){vec3 o=instanceMatrix[3].xyz;float r=length(position.xz),k=min(1.5,r*.32)*smoothstep(.3,2.5,position.y)+.04*position.y;float q=time*(1.3+wind)+o.x*.35+o.z*.22;transformed+=vec3(.75*max(0.,wind-.4)+.30*sin(q)+.12*sin(q*2.3+position.z*2.),-.30*max(0.,wind-.4)+.12*sin(q*1.4+position.x*1.5),.16*sin(q*.8+position.x))*k*min(1.,wind)*.62;}
+#endif`).replace('#include <project_vertex>','#include <project_vertex>\nvec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvP=position+vec3(0.);vN=normal;vK=skin;vW=(modelMatrix*wq).xyz;vS=vec2(vW.y,-mvPosition.z);vV=vec2(0.,1.2);vec4 oq=vec4(0.,0.,0.,1.);\n#ifdef USE_INSTANCING\noq=instanceMatrix*oq;vV=veil;\n#endif\nvS.x-=(modelMatrix*oq).y;');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vS,vV;varying vec3 vP,vN,vW;varying float vK;uniform vec2 veilU;'+SKIN+AIR).replace('#include <map_fragment>',`#include <map_fragment>
+  {float v=skinAt(vP,normalize(vN),vK);diffuseColor.rgb*=v<0.?mix(vec3(1.),vec3(.95,.86,.84),min(1.,-v*4.))*(1.+v*1.7):vec3(1.+v*1.5);diffuseColor.rgb=air(diffuseColor.rgb*(1.-.14*rain),vW,0.);}
+  /* a whole tree or wall steps aside, never a hole in it: a trunk and a low base stay */
+  {vec2 q=veilU.x>vV.x?veilU:vV;if(q.x>.005&&(vS.x>q.y||vK>5.5&&vK<6.5&&vS.x>1.)){float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(n<q.x*1.04)discard;}}`)};m.customProgramCacheKey=()=>'see'}return m};
+ // windows shine from inside when the lanterns are lit
+ const glassM=clay();{const f=glassM.onBeforeCompile;glassM.onBeforeCompile=s=>{f(s);s.fragmentShader=s.fragmentShader.replace('#include <alphamap_fragment>',`{vec3 b=texture2D(map,vMapUv).rgb;float k=smoothstep(.13,.08,b.g)*step(b.g*.95,b.b+.003)*step(.5,abs(vN.z)+abs(vN.x))*smoothstep(.5,1.,lamp);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.55,.16)*(.75+.35*sin(vP.y*1.7)),k*.9);}\n#include <alphamap_fragment>`)};glassM.customProgramCacheKey=()=>'glass'}
+ const pieceM=clay(),kitM=clay({},1),soilM=clay({},1);
+ // ---- ground
+ const none={value:null},U={skin:skinU,sand:{value:null},grass:{value:null},tiles:{value:null},map:{value:null},light:{value:null},far:{value:-9}};uni(U);
+ const LIGHT=`uniform sampler2D light;vec3 shade(vec2 p){vec2 u=vec2((p.x-(${f1(X0)}))/${f1(X1-X0)},(${f1(Z1)}-p.y)/${f1(Z1-Z0)});vec2 e=min(u,1.-u)*${f1(X1-X0)};vec3 l=max(pow(texture2D(light,u).rgb/.902,vec3(2.2)),vec3(.34,.30,.32));return mix(vec3(1.),l,smoothstep(0.,3.,min(e.x,e.y))*sunK);}`;
+ const gm=new T.ShaderMaterial({uniforms:U,vertexShader:'varying vec2 p;void main(){vec4 q=modelMatrix*vec4(position,1.);p=q.xz;gl_Position=projectionMatrix*viewMatrix*q;}',fragmentShader:`uniform sampler2D sand,grass,tiles,map;uniform float far;varying vec2 p;${AIR}${LIGHT}${SKIN}
+  void main(){vec2 u=vec2((p.x-(${f1(X0)}))/${f1(X1-X0)},(${f1(Z1)}-p.y)/${f1(Z1-Z0)});vec4 m=texture2D(map,clamp(u,.002,.998));vec2 q=p/13.;
+   vec3 s=texture2D(sand,q).rgb,g=texture2D(grass,q*.93).rgb;float tone=m.b-.5;s*=1.+.16*tone;g*=1.+.26*tone;
+   float wob=sin(p.x*1.9+p.y*.7)*.35+sin(p.y*2.3-p.x*.8)*.35,w=m.g*127.5+wob,k=smoothstep(0.,2.6,far-w);vec2 gr=smoothstep(vec2(-31.2,-22.2),vec2(-30.4,-21.4),p+wob*.5)*(1.-smoothstep(vec2(82.2,51.8),vec2(83.2,52.8),p+wob*.5));k*=gr.x*gr.y;vec3 c=mix(s,g,k);float rim=k*(1.-k)*4.;c=mix(c,c*vec3(1.12,1.18,.92),rim*.6);
+   vec2 a=smoothstep(vec2(-30.6,-21.6),vec2(-30.2,-21.2),p)*(1.-smoothstep(vec2(30.7,21.1),vec2(31.2,21.5),p));float yard=a.x*a.y;
+   float d=m.r*3.+wob*.11+(s.g-.55)*.6,path=(1.-smoothstep(1.12,1.26,d))*(1.-yard),edge=(1.-smoothstep(1.2,1.5,d))*(1.-yard)-path;vec3 pc=vec3(1.02,.72,.36)*(.72+.45*s.g);c=mix(c,c*.86,max(edge,0.)*.8);c=mix(c,pc,path);
+   vec4 t=texture2D(tiles,p/16.8);vec2 cell=floor(p/2.1);float v=skinAt(vec3(p.x+cell.x*.37,0.,p.y+cell.y*.61),vec3(0.,1.,0.),1.);c=mix(c,t.rgb*(1.+v*1.25)*(.97+.06*fract(sin(dot(cell,vec2(12.98,78.23)))*437.5)),t.a*yard);
+${GROUND}
+   vec3 o=c*shade(p);
+   if(rain>0.){float n=texture2D(noise,p*.055).r,pud=smoothstep(.57,.60,n)*rain*max(yard,path*.8);o*=1.-.30*rain;vec2 z=p*1.7+vec2(sin(time*2.+p.y*3.),cos(time*1.7+p.x*3.))*.12;float gl=smoothstep(.55,.75,texture2D(noise,z*.11).r);o=mix(o,o*.42+vec3(.30,.46,.60)*(.40+.45*gl),pud*.8);}
+   if(storm>0.){float n=texture2D(noise,p*vec2(.04,.10)-vec2(time*.05,0.)).r;o=mix(o,vec3(.95,.60,.24)*(.7+.4*n),storm*smoothstep(.45,.75,n)*.55);}
+   gl_FragColor=vec4(air(o,vec3(p.x,0.,p.y),0.),1.);
+   #include <colorspace_fragment>
+  }`});
+ root.add(new T.Mesh(new T.PlaneGeometry(520,420).rotateX(-Math.PI/2).translate(26,0,14),gm));
+ // ---- flat things on the ground: stream bed, bridges, rugs, stepping stones
+ const D={},SHEET=52.05;for(const[n,x,w,h]of DECALS)D[n]=[x/SHEET,(x+w)/SHEET,.5-h/18.4,.5+h/18.4,w,h];
+ const flat=(list,y,order)=>{const P=[],V=[],I=[],K=[];for(const[n,x,z,sx=1,sz=1]of list){const[a,b,c,d,w,h]=D[n],i=P.length/3,W=w*sx/2,H=h*sz/2;P.push(x-W,y,z+H,x+W,y,z+H,x+W,y,z-H,x-W,y,z-H);V.push(a,c,b,c,b,d,a,d);{const k=n[0]=='R'&&n!='RING'?7:n=='BH'?5:n=='BV'?3:1;K.push(k,k,k,k)}I.push(i,i+1,i+2,i,i+2,i+3)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(V,2));g.setAttribute('skin',new T.Float32BufferAttribute(K,1));g.setIndex(I);
+  const m=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{skin:skinU,map:U.decals??=({value:null}),light:U.light,...air},vertexShader:'attribute float skin;varying float vK;varying vec2 u,p;void main(){u=uv;vK=skin;p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`uniform sampler2D map;varying float vK;varying vec2 u,p;${AIR}${LIGHT}${SKIN}void main(){vec4 c=texture2D(map,u);c.rgb*=1.+1.4*skinAt(vec3(p.x,0.,p.y),vec3(0.,1.,0.),vK);gl_FragColor=vec4(air(c.rgb*shade(p)*(1.-.25*rain),vec3(p.x,0.,p.y),0.),c.a);
+   #include <colorspace_fragment>
+  }`}));m.renderOrder=order;m.frustumCulled=false;root.add(m);return m};
+ {const S=[],run=(n,a,b,at,vx)=>{const c=Math.max(1,Math.round((b-a)/3.15)),l=(b-a)/c;for(let i=0;i<c;i++)S.push(vx?[n,a+(i+.5)*l,at,l/3.15+.004,1]:[n,at,a+(i+.5)*l,1,l/3.15+.004])};
+  for(const[x,z,k]of L.steps)S.push(['S'+k,x,z]);S.push(['RA',-19,-15.6],['RB',-20,35.7]);run('H',2.9,35.05,-3,1);run('V',-17.05,-3.95,36,0);run('H',36.95,77.05,-18,1);S.push(['WN',36,-3],['SE',36,-18],['END',78,-18],['RING',...FOUNTAIN]);flat(S,.006,1);
+  flat(L.BR.map(([x,z,v])=>[v?'BV':'BH',x,z]),.024,2)}
+ // the soft shadow of whoever walks there
+ const CN=26,sh=new T.Mesh(new T.PlaneGeometry(26,26,CN,CN).rotateX(-Math.PI/2),new T.ShadowMaterial({color:'#7a3f52',opacity:.30}));sh.position.y=.032;sh.receiveShadow=true;sh.renderOrder=3;root.add(sh);
+ // only the squares a shadow can fall on are drawn: soft shadows over the whole floor are the dearest thing on a small graphics card
+ const cells=new Uint16Array(sh.geometry.index.array),keepC=new T.BufferAttribute(new Uint16Array(cells.length),1);keepC.setUsage(T.DynamicDrawUsage);sh.geometry.setIndex(keepC);sh.frustumCulled=false;
+ const shade=(px,pz,L)=>{let n=0;for(let r=0;r<CN;r++)for(let c=0;c<CN;c++){const x=px-13+c+.5,z=pz-13+r+.5;for(const p of L){const u=Math.max(0,Math.min(1,((x-p.x)*2.7-(z-p.z)*3.45)/19.2)),a=x-p.x-2.7*u,b=z-p.z+3.45*u;if(a*a+b*b<6){const i=(r*CN+c)*6;for(let k=0;k<6;k++)keepC.array[n++]=cells[i+k];break}}}sh.geometry.setDrawRange(0,n);keepC.needsUpdate=true};
+ // ---- everything that repeats: only the copies in view are drawn
+ let dirty=false,G_=null;const herds=[],M4=new T.Matrix4(),Q=new T.Quaternion(),UP=new T.Vector3(0,1,0),A3=new T.Vector3(),B3=new T.Vector3(),FR=new T.Frustum(),SP=new T.Sphere();let far=-9;
+ // how much of a shape stays when it steps aside: the trunk of a tree, or the lowest metre. Null for what is too low to hide anybody
+ const crown=g=>{if(g.userData.crown!==undefined)return g.userData.crown;g.computeBoundingBox();const b=g.boundingBox,sk=g.attributes.skin,p=g.attributes.position;let l=1e9;if(sk)for(let i=0;i<p.count;i++)if(Math.abs(sk.getX(i)-6)<.4&&p.getY(i)<l)l=p.getY(i);return g.userData.crown=b.max.y<1.7?null:/* walls keep a low rim, everything else goes as a whole */{low:l>1&&l<1e8?Math.max(1.2,b.max.y*.6):1.2,keep:l>1&&l<1e8||b.max.x-b.min.x<7&&b.max.z-b.min.z<7?-9:1.2,b}};
+ const herd=(d,m,list,shape)=>{let g=d.isBufferGeometry?d:geo(d);if(g.attributes.veil)g=g.clone();shape?.(g);const o=new T.InstancedMesh(g,m,list.length),b=g.boundingSphere;o.frustumCulled=false;o.count=0;root.add(o);g.setAttribute('veil',new T.InstancedBufferAttribute(new Float32Array(list.length*2),2).setUsage(T.DynamicDrawUsage));const h={o,g,list,seen:[],top:m.see||m==glassM?crown(g):null,r:b.radius,c:b.center,live:list.filter(q=>q.at!==undefined)};herds.push(h);return h};
+ let meshes=[],meshT=0;const hyp3=b=>Math.hypot(b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z)/2;
+ const spring=k=>k<=0?0:k<1?1-Math.pow(1-k,3)*Math.cos(k*7):1;
+ {const G={};for(const[n,x,z,s,r=0]of L.items)(G[n]??=[]).push({x,y:0,z,s,r});
+  // the outer wall is as high as a palace wall, and the way to the desert is a gatehouse with closed doors
+  const out=(n,f)=>{G[n]=G[n].filter(q=>!f(q))},far_=q=>q.x<-30||q.x>82,at=(x,z,r=0)=>({x,y:0,z,s:1,r}),run=(a,b)=>{const n=Math.ceil((b-a)/4.9);return[...Array(n)].map((_,i)=>a+(i+.5)*(b-a)/n)},lift=(h,y0)=>g=>{const p=g.attributes.position;for(let i=0;i<p.count;i++)if(p.getY(i)>y0)p.setY(i,p.getY(i)+h);g.computeBoundingSphere()};
+  const[gx,gz]=OUTGATE;out('lwx',q=>q.z>50);out('lwz',far_);out('arch',q=>q.z>50);G.domeG=G.domeG.filter(q=>q.x<25);const posts=G.post.filter(far_);out('post',far_);
+  herd(PIECES.gwall,pieceM,[...[...run(-30.6,gx-4.7),...run(gx+4.7,82.6)].map(x=>at(x,gz,Math.PI)),...run(-20.4,gz-.2).flatMap(z=>[at(-30.8,z,Math.PI/2),at(82.8,z,-Math.PI/2)])],lift(1.1,.6));
+  herd(PIECES.post,pieceM,posts,lift(3,.8));herd(PIECES.door,pieceM,[at(gx,gz,Math.PI)]);herd(PIECES.tower,glassM,[at(gx-5.7,gz),at(gx+5.7,gz)]);
+  // ---- the palace is a real building: rooms behind the front, roofs, an upper floor with a terrace
+  {const wg=geo(PIECES.window),wp=wg.attributes.position,X_=31.6,ZF=-21.6,ZB=-43.6,wins=[],small=[],slabs=[],set=(x,z,r=0,y=0,s=1)=>({x,y,z,s,r}),dome=(x,z,y,s)=>set(x,z,0,y-4.4*s,s);
+   const fit=(a,b,f)=>{const n=Math.max(1,Math.round((b-a)/5.9)),l=(b-a)/n;for(let i=0;i<n;i++)wins.push(f(a+(i+.5)*l))};
+   const floor=(x,z0,z1,y)=>{fit(z0,z1,z=>set(x,z,Math.PI/2,y));fit(z0,z1,z=>set(-x,z,-Math.PI/2,y));slabs.push([x,y+5.1,y+5.34,z0,z1],[x,y,y+5.3,z0-.3,z0+.3])};
+   floor(X_,ZB,ZF,0);floor(17.7,-41,-28.4,5.4);fit(-17.7,17.7,x=>set(x,-28.4,0,5.4));for(const x of[-17.7,17.7])for(const z of[-28.4,-41])small.push(set(x,z,0,4.2));
+   herd(PIECES.window,glassM,wins);herd(PIECES.tower2,glassM,small);herd(PIECES.tower,glassM,[set(-X_,ZB),set(X_,ZB)]);herd(PIECES.domeG,pieceM,[dome(11,-34.6,10.8,1.5),dome(-25,-33,5.3,1.7)]);herd(PIECES.domeC,pieceM,[dome(-11,-34.6,10.8,1.5)]);
+   // the big dome above the door, once more on the upper roof
+   herd(PIECES.door,pieceM,[dome(0,-34.6,10.8,1.35)],g=>{const p=g.attributes.position,ix=g.index.array,keep=[];for(let i=0;i<ix.length;i+=3)if([0,1,2].every(j=>p.getY(ix[i+j])>6.62))keep.push(ix[i],ix[i+1],ix[i+2]);for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i),p.getY(i)-2.3,p.getZ(i)+1.2);g.setIndex(keep);g.boundingSphere=new T.Sphere(new T.Vector3(0,6.4,0),4)});
+   // plain roofs and back walls in the colour of the wall
+   let b=0;for(let i=0,m=1e9;i<wp.count;i++){const d=Math.hypot(wp.getX(i)-2,wp.getY(i)-4.4,wp.getZ(i)-.4);if(d<m){m=d;b=i}}const uv=wg.attributes.uv,sk=wg.attributes.skin,P=[],N=[],I=[];for(const[x,y0,y1,z0,z1]of slabs){const c=new T.BoxGeometry(2*x,y1-y0,z1-z0).translate(0,(y0+y1)/2,(z0+z1)/2),o=P.length/3;P.push(...c.attributes.position.array);N.push(...c.attributes.normal.array);for(const i of c.index.array)I.push(i+o)}
+   const n=P.length/3,g=new T.BufferGeometry(),att=(k,a,w)=>g.setAttribute(k,new T.BufferAttribute(new Float32Array(a),w));att('position',P,3);att('normal',N,3);att('uv',Array.from({length:n*2},(_,i)=>i%2?uv.getY(b):uv.getX(b)),2);att('skin',Array(n).fill(sk.getX(b)),1);g.setIndex(I);root.add(new T.Mesh(g,pieceM))}
+  for(const n in G){if(!PIECES[n]){console.warn('no piece',n);continue}if(n.startsWith('bloom'))for(const q of G[n]){q.at=when(q.x,q.z)+1;q.k=0}herd(PIECES[n],n=='window'||n.startsWith('tower')?glassM:pieceM,G[n])}}
+ const ALL=[...BEDS,...L.GB],soil=herd(PIECES.soil,soilM,ALL.map(([x,z])=>({x,y:0,z,s:1,r:0,far:when(x,z)}))),dryC=new T.Color(1.55,1.5,1.36),wetC=new T.Color(1,1,1),SC=new T.Color(),soakC=new T.Color(.50,.42,.44);soil.tint=q=>{SC.copy(dryC).lerp(wetC,Math.max(0,Math.min(1,(far-q.far-1)/6)));q.dark=(q.dark||0)+((q.wet?1:0)-(q.dark||0))*.12;if(Math.abs((q.wet?1:0)-q.dark)>.01)dirty=true;return SC.lerp(soakC,q.dark)};soil.o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(ALL.length*3),3);
+ const groups={},plant=(k,x,y,z,s,late=0)=>(groups[k]??=[]).push({x,y,z,s,r:(x*7.3+z*3.1)%6.28,at:when(x,z)+.8+late,k:0});
+ for(const[x,z,k,s]of L.spots)if(z<50.4||Math.abs(x-OUTGATE[0])>7)plant(['tuft','flowerW','flowerP','flowerG'][k],x,0,z,k?s*1.15:s*1.7);
+ ALL.forEach(([x,z],i)=>{if(i<BEDS.length)return;for(let c=0;c<3;c++)for(let r=0;r<2;r++)plant(['flowerP','flowerW','flowerG'][(c+r+i)%3],x-.68+c*.68,.38,z-.40+r*.80,1.25,1+c*.5+r*.3)});
+ for(const k in groups)herd(kit[k],kitM,groups[k]);
+ // the two halves of the garden gate, open when the water gets there
+ const leaves=[-1,1].map(q=>{const p=new T.Group();p.position.set(GATE,0,-.75+q*3.85);p.rotation.y=q<0?Math.PI:0;p.add(new T.Mesh(geo(PIECES.leaf||PIECES.lwz),pieceM));root.add(p);return p});
+ // ---- water
+ const wt={value:0},waterM=new T.ShaderMaterial({uniforms:{t:wt,...air},vertexShader:'varying vec3 p;void main(){vec4 q=modelMatrix*vec4(position,1.);p=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',fragmentShader:`uniform float t;varying vec3 p;${AIR}void main(){vec2 q=p.xz*2.4;float a=sin(q.x+t*1.6+sin(q.y*1.3-t))+sin(q.y*1.2-t*1.1+sin(q.x*.9+t*.7));float l=smoothstep(1.15,1.35,a)*(1.-smoothstep(1.55,1.75,a));vec3 c=mix(vec3(.17,.62,.80),vec3(.36,.78,.90),.5+.25*a);c=mix(c,vec3(.93,1.,1.),l*.8);vec3 o=air(pow(c,vec3(2.2)),p,0.);if(moon>0.){vec2 g=floor(p.xz*3.2),w=fract(p.xz*3.2)-.5;float h=fract(sin(dot(g,vec2(41.3,289.1)))*4375.);o+=moon*vec3(.75,.85,1.)*step(.72,h)*smoothstep(.16,.02,length(w+vec2(h-.85,.85-h)))*(.55+.45*sin(t*2.+h*60.));}gl_FragColor=vec4(o,1.);
+   #include <colorspace_fragment>
+  }`});const streamM=waterM.clone();streamM.uniforms=waterM.uniforms;streamM.transparent=true;
+ const flow=WAY.slice(1,-1).map((a,i)=>{const b=WAY[i+2],vx=a[1]==b[1],len=Math.abs(vx?b[0]-a[0]:b[1]-a[1])+.6,m=new T.Mesh(new T.PlaneGeometry(1,1),streamM);m.rotation.x=-Math.PI/2;m.visible=false;m.renderOrder=1.5;root.add(m);const d=vx?Math.sign(b[0]-a[0]):Math.sign(b[1]-a[1]);
+  return{len,set(t){m.visible=t>0;const l=Math.max(.001,len*t);m.scale.set(vx?l:.66,vx?.66:l,1);m.position.set(vx?a[0]+d*(l/2-.33):a[0],.014,vx?a[1]:a[1]+d*(l/2-.33))}}});
+ const[fx,fz]=FOUNTAIN,K=1.45/1.24,disc=(r,y)=>{const m=new T.Mesh(new T.CircleGeometry(r*K,40).rotateX(-Math.PI/2),waterM);m.position.set(fx,y*K,fz);m.visible=false;root.add(m);return m},pool=disc(2.0,.70),bowl=disc(1.13,2.12);
+ {const m=new T.Mesh(new T.CircleGeometry(.52,28).rotateX(-Math.PI/2),streamM);m.position.set(3.4,.015,fz);m.visible=false;m.renderOrder=1.5;root.add(m);const f=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[2.2,.92,.05],[2.75,1.12,.03],[3.2,.72,.02],[3.4,.0,0]].map(q=>new T.Vector3(fx+q[0],q[1],fz+q[2]))),12,.14,8),waterM);f.visible=false;root.add(f);flow.start=t=>{m.visible=f.visible=t>0;m.scale.setScalar(Math.max(.001,Math.min(1,t)))}}
+ const jets=[],jm=new T.MeshBasicMaterial({color:'#d9eff7'});for(let i=0;i<12;i++){const a=i/12*Math.PI*2,c=Math.cos(a),s=Math.sin(a),up=i%2,P=up?[[.6,3.2],[.86,3.28],[1.0,2.8],[1.04,2.14]]:[[1.2,2.3],[1.45,2.2],[1.62,1.5],[1.66,.72]],m=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(P.map(([r,y])=>new T.Vector3(c*r*K,y*K,s*r*K))),9,.06,6),jm);m.position.set(fx,0,fz);m.visible=false;root.add(m);jets.push(m)}
+ // the stone that blocks it, and the first mint
+ const one=(d,m)=>{const o=new T.Mesh(geo(d),m);root.add(o);return o},rock=one(kit.rock,kitM),mint=one(kit.mint,kitM),can=one(kit.can,kitM);rock.geometry.translate(0,-.42,0);rock.material=clay({side:T.DoubleSide},1);rock.position.set(fx+1.75,1.45,fz+2.05);mint.position.set(BEDS[MINT][0],.42,BEDS[MINT][1]);can.visible=false;can.material=clay({side:T.DoubleSide,color:new T.Color(.92,.97,.62)},1);
+ files.then(([p,k,t,s,g,m,l,d,sk])=>{sk.colorSpace=T.NoColorSpace;sk.wrapS=T.RepeatWrapping;sk.anisotropy=4;skinU.value=sk;for(const q of[t,s,g])q.wrapS=q.wrapT=T.RepeatWrapping;for(const q of[m,l])q.colorSpace=T.NoColorSpace;m.generateMipmaps=false;m.minFilter=T.LinearFilter;t.anisotropy=s.anisotropy=g.anisotropy=d.anisotropy=8;pieceM.map=glassM.map=soilM.map=p;kitM.map=rock.material.map=can.material.map=k;U.tiles.value=t;U.sand.value=s;U.grass.value=g;U.map.value=m;U.light.value=l;U.decals.value=d;for(const q of[pieceM,glassM,soilM,kitM,rock.material,can.material])q.needsUpdate=true;api.maps=[p,k,t,s,g,m,l,d]});
+ const at=new T.Vector3(1e9,0,0),dir=new T.Quaternion();let busy=true,lastT=0;
+ const farm={};for(const[k,y,sc]of[['sprout',.40,.95],['mint',.40,.62],['rose',.40,.62]]){farm[k]=[];for(const[x,z]of BEDS)for(let c=0;c<3;c++)for(let r=0;r<2;r++)farm[k].push({x:x-.68+c*.68,y,z:z-.40+r*.80,s:0,full:sc,r:(x*7.3+c*2.1+r*3.7)%6.28});herd(kit[k],kitM,farm[k])}
+ const api={root,see,farm,ground:U,valley:0,// things behind the outer gate: a shape, what it is painted with, and where the copies stand
+  scatter(d,m,list){const h=herd(d,m=='kit'?kitM:m||pieceM,list);h.v=1;dirty=true;return h},soil:soil.list,refresh(){dirty=true},clay,waterM,// the palace as they found it, for the opening scene
+  dry(on){for(const{live}of herds)for(const q of live)q.k=on?0:1;if(on){api.was=rock.position.toArray();rock.position.set(fx+1.75,1.45,fz+2.05);for(const k in farm)for(const q of farm[k])q.s=0}else rock.position.set(...api.was);busy=on;dirty=true},addCrop(k,g,m,sc){const l=[];for(const[x,z]of BEDS)for(let c=0;c<3;c++)for(let r=0;r<2;r++)l.push({x:x-.68+c*.68,y:.40,z:z-.40+r*.80,s:0,full:sc,r:(x*7.3+c*2.1+r*3.7)%6.28});const o=new T.InstancedMesh(g,m,l.length),b=g.boundingSphere;o.frustumCulled=false;o.count=0;root.add(o);herds.push({o,list:l,r:b.radius,c:b.center,live:[]});farm[k]=l;dirty=true},kit(k){return new T.Mesh(geo(kit[k]),kitM)},piece(k){return new T.Mesh(geo(PIECES[k]),pieceM)},rock,mint,can,herds,flower(i){return new T.Mesh(geo(kit[['flowerP','flowerW','flowerG'][i%3]]),kitM)},tick(t){wt.value=t},
+  // which copies does the camera see right now
+  look(C,p,force,L){sh.position.x=p.x;sh.position.z=p.z;if(L)shade(p.x,p.z,L);if(!root.visible)return;if(!force&&!busy&&!dirty&&api.valley==api.v0&&at.distanceToSquared(C.position)<.36&&Math.abs(dir.dot(C.quaternion))>.99996)return;dirty=false;at.copy(C.position);dir.copy(C.quaternion);C.updateMatrixWorld();FR.setFromProjectionMatrix(M4.multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse));
+   if(api.valley!=api.v0){api.v0=api.valley}for(const h of herds){const{o,list,r,c,tint,v}=h;let n=0;if(h.up?here=='up':!v||api.valley)for(const q of list){/* from the valley only what is higher than the wall can be seen of the garden */if(!v&&api.valley==2&&q.z<51&&q.z>-20.5&&q.y+(c.y+r)*q.s<4.6)continue;const s=q.at===undefined?q.s:q.s*spring(q.k);if(s<=.001)continue;SP.center.set(q.x+c.x*q.s,q.y+c.y*q.s+root.position.y,q.z+c.z*q.s);SP.radius=r*q.s+1.3;if(!FR.intersectsSphere(SP))continue;if(tint)o.setColorAt(n,tint(q));h.seen[n]=q;o.setMatrixAt(n++,M4.compose(A3.set(q.x,q.y,q.z),Q.setFromAxisAngle(UP,q.r),B3.setScalar(s)))}
+    o.count=n;o.visible=n>0;o.instanceMatrix.needsUpdate=true;if(tint)o.instanceColor.needsUpdate=true}},
+  // who stands in front of the two of them? L: where they are on the screen {x,y,z,w,h}, in the units of the camera
+  veil(dt,C,L,all){if(!root.visible)return;const near=L.length?Math.min(...L.map(l=>l.z)):99,e=C.matrixWorldInverse,ty=Math.tan(C.fov*Math.PI/360),tx=ty*C.aspect,M=new T.Matrix4(),P=new T.Vector3(),flat=here=='up';
+   const covers=(b,keep,m,s)=>{P.set((b.min.x+b.max.x)/2,Math.max(b.min.y,Math.min(keep/s,b.max.y)),(b.min.z+b.max.z)/2);P.y=(P.y+b.max.y)/2;P.applyMatrix4(m).applyMatrix4(e);const z=-P.z,R=hyp3(b)*s;if(z>near+R+1||z<-R)return 0;let x0=9,x1=-9,y0=9,y1=-9,zn=99;for(let i=0;i<8;i++){P.set(i&1?b.max.x:b.min.x,i&2?b.max.y:Math.min(b.max.y,Math.max(b.min.y,keep/s)),i&4?b.max.z:b.min.z).applyMatrix4(m).applyMatrix4(e);const d=Math.max(.5,-P.z),x=P.x/d/tx,y=P.y/d/ty;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);zn=Math.min(zn,-P.z)}
+    /* right in front of the lens */if(z<near*.42&&x0<.9&&x1>-.9&&y0<.9&&y1>-.9||zn<1.5&&z<near*.6)return 1;const sx=(x1-x0)*.08,sy=(y1-y0)*.06;for(const l of L)if(z<l.z-.5&&x0+sx<l.x+l.w&&x1-sx>l.x-l.w&&y0+sy<l.y+l.h&&y1-sy>l.y-l.h)return 1;return 0};
+   const step=(q,to)=>{const v=q.vl||0;return q.vl=all?to:v<to?Math.min(to,v+dt*5):Math.max(to,v-dt*3.2)};
+   for(const h of herds){if(!h.top||!h.o.count)continue;const a=h.g.attributes.veil;let ch=false;for(let i=0;i<h.o.count;i++){const q=h.seen[i];h.o.getMatrixAt(i,M);M.premultiply(root.matrixWorld);const k=flat?-9:h.top.keep*q.s,v=step(q,covers(h.top.b,flat?0:h.top.low*q.s,M,q.s));if(a.array[i*2]!=v||a.array[i*2+1]!=k){a.array[i*2]=v;a.array[i*2+1]=k;ch=true}}if(ch)a.needsUpdate=true}
+   if((meshT-=dt)<0||all){meshT=.7;meshes=[];scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.userData.solid&&(o.material.see||o.userData.own)&&crown(o.geometry))meshes.push(o)})}
+   for(const o of meshes){let on=true;for(let p=o;p;p=p.parent)if(!p.visible){on=false;break}if(!on)continue;const t=crown(o.geometry),s=o.scale.y,to=o.userData.stay?.()?0:covers(t.b,flat?0:t.low*s,o.matrixWorld,s),u=o.userData;if(!to&&!u.vl)continue;step(u,to);if(!u.own){u.was=o.material;u.own=clay({map:o.material.map,side:o.material.side,color:o.material.color});}o.material=u.vl?u.own:u.was;u.own.veilU.value.set(u.vl,flat?-9:t.keep*s)}},
+  // the garden gate swings open, k from 0 to 1
+  gate(k){const e=k<1?1-Math.pow(1-k,3):1;leaves[0].rotation.y=Math.PI-1.75*e;leaves[1].rotation.y=1.75*e},
+  // t = seconds since the water started
+  water(t){const up=Math.min(1,t/1.4),dt=Math.min(.1,t-lastT);lastT=t;pool.visible=bowl.visible=t>.05;pool.scale.set(up,1,up);bowl.scale.set(up,1,up);jets.forEach((j,i)=>{j.visible=t>.5;const s=1+.04*Math.sin(t*9+i*2);j.scale.set(s,1,s)});
+   let d=Math.max(0,(t-1.0)*5.6);flow.start(d/2);const all=far=d;d=Math.max(0,d-LEN[0]);for(const f of flow){f.set(Math.min(1,d/f.len));d=Math.max(0,d-f.len)}U.far.value=t<.4?-9:all;
+   if(busy){let left=all<160?1:0;for(const{live}of herds)for(const q of live){if(q.k>=1)continue;left++;if(all<q.at)continue;q.k=Math.min(1,q.k+dt*1.7)}busy=!!left}
+   return all/TOTAL}};
+ busy=false;scene.add(sh);
+ // strings of small lanterns between the high ones: the cord at once, the lanterns when they have arrived
+ {const cord=new T.MeshBasicMaterial({color:'#5a3a2c'});for(const s of STRINGS){const m=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:9},(_,i)=>new T.Vector3(...s.at(i/8)))),24,.028,5),cord);m.userData.solid=1;root.add(m)}}
+ api.hang=async loadKit=>{const k=await loadKit('nightkit',api);for(let n=0;n<4;n++)api.scatter(k.geos['nl'+n],k.out,SMALL.filter((_,i)=>i%4==n).map(([x,y,z])=>({x,y:y-.86,z,s:.5,r:0}))).v=0};
+ api.sky=makeSky(scene,sh,[jm]);const w0=api.water;api.water=t=>{if(!api.on){api.on=1;busy=true}return w0(t)};return api}

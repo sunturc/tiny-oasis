@@ -1,0 +1,7 @@
+// How often the game draws. A fast screen (120 pictures a second and more) gets every second or third one: the game looks the same,
+// moves evenly, and the computer stays cool and quiet. Up to 110 a second nothing is skipped, because leaving out single ones would stutter.
+export function makePace(){let prev=0,skip=0,every=1,want=1,list=[];
+ return{get every(){return every},
+  // t: the time of this picture of the screen. Says whether the game should draw now
+  due(t){const d=t-prev;prev=t;if(d>1&&d<100&&list.push(d)>=90){const n=Math.max(1,Math.floor(1000/list.sort((a,b)=>a-b)[13]/56));if(n==want)every=n;want=n;list=[]}
+   if(++skip<every)return false;skip=0;return true}}}

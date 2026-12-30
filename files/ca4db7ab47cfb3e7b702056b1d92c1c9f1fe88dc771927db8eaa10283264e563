@@ -1,0 +1,35 @@
+// The 3D heads. The shape, strands and faces come from Blender (blend/export.py); one small shader draws a whole head in one go.
+// The head shape is built from cross-sections of "Chibi Base" by Carissa (sketchfab.com/cclarke468), CC BY 4.0, modified.
+import * as T from 'three';
+import amar from './head-amar.js';
+import seren from './head-seren.js';
+const DATA={amar,seren},ALIAS={amar:{happy:'laughing'},seren:{laughing:'happy',teasing:'happy',lovestruck:'flustered'}};
+const raw=(s,A)=>new A(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
+const VS=`attribute float kind;uniform vec3 view;varying vec2 vU;varying vec3 vN,vC;varying float vK,vY;void main(){vU=uv;vN=normal;vC=color;vK=kind;vY=position.y;vec4 e=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*e;
+ // seen from a corner, the loose tips step behind the hair, so they only change its outline
+ if(kind>3.5&&kind<4.5&&view.z<-.05&&view.z>-.8){vec4 q=projectionMatrix*(e-vec4(0.,0.,.22,0.));gl_Position.z=q.z/q.w*gl_Position.w;}}`;
+const FS=`uniform sampler2D face,hair;uniform vec2 tile;uniform vec3 view,shade,skin,tipA,tipB;varying vec2 vU;varying vec3 vN,vC;varying float vK,vY;
+vec3 strands(vec2 c){vec2 q=clamp(vU,.004,.996);return texture2D(hair,vec2((c.x+q.x)/3.,1.-(c.y+1.-q.y)/2.)).rgb;}
+vec3 mood(float t){vec2 q=clamp(vec2(vU.x*1000.-187.,(1.-vU.y)*1000.-225.)/626.,.006,.994);return texture2D(face,vec2((mod(t,5.)+q.x)/5.,1.-(floor(t/5.)+q.y)/5.)).rgb;}
+void main(){float k=floor(vK+.5),front=smoothstep(.95,.97,view.z);vec3 n=normalize(vN),c=vC;if(dot(n,view)<0.)n=-n;
+ vec3 fade=mix(tipA,tipB,clamp((.15-vY)/1.2,0.,1.));
+ // every picture is read first: reading inside a branch would blur it wrongly
+ vec3 f0=mood(tile.x),f1=mood(tile.y),h0=strands(vec2(0.,0.)),h1=strands(vec2(1.,0.)),b0=strands(vec2(2.,0.)),b1=strands(vec2(0.,1.)),b2=strands(vec2(1.,1.));
+ if(k<.5){c=mix(f1,f0,front);if(n.y*.45+dot(n,view)+.38<.40)c=shade;}
+ else if(k<1.5)c=mix(h1,h0,front);else if(k<2.5)c=b0;else if(k<3.5)c=b1;
+ else if(k<4.5){c=mix(fade,b2,smoothstep(.72,.78,-view.z));}
+ else if(k<5.5){if(abs(view.z)>.6)discard;}
+ else if(k<6.5)c=dot(n,normalize(vec3(0.,1.,.1)))*.5+.5<.19?shade:skin;
+ else if(k>7.5)c=fade;
+ gl_FragColor=vec4(c,1.);
+ #include <colorspace_fragment>
+}`;
+const geo=d=>{const g=new T.BufferGeometry(),p=Float32Array.from(raw(d.p,Int16Array),v=>v/4096),c=Float32Array.from(raw(d.c,Uint8Array),v=>v/255),q=new T.Color();for(let i=0;i<c.length;i+=3){q.setRGB(c[i],c[i+1],c[i+2],T.SRGBColorSpace);c[i]=q.r;c[i+1]=q.g;c[i+2]=q.b}
+ g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(raw(d.q,Int8Array),3,true));g.setAttribute('uv',new T.BufferAttribute(raw(d.u,Uint16Array),2,true));g.setAttribute('kind',new T.BufferAttribute(raw(d.k,Uint8Array),1));g.setAttribute('color',new T.BufferAttribute(c,3));g.setIndex(new T.BufferAttribute(raw(d.i,Uint16Array),1));return g};
+const load=url=>new T.TextureLoader().loadAsync(new URL(url,import.meta.url).href).then(t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t});
+const TEX={},MADE={};export const headsReady=Promise.all(['amar','seren'].map(async n=>{const[f,h]=await Promise.all([load(`./head-${n}-face.webp`),load(`./head-${n}-hair.webp`)]);TEX[n]={f,h};for(const m of MADE[n]||[]){m.uniforms.face.value=f;m.uniforms.hair.value=h}}));
+// one unit of the drawing's 1000 is .00262 of a body unit, and the neck sits a little behind the middle of the face
+export function makeHead(name){const d=DATA[name],C=c=>new T.Color(c),m=new T.ShaderMaterial({vertexShader:VS,fragmentShader:FS,vertexColors:true,side:T.DoubleSide,uniforms:{face:{value:TEX[name]?.f||null},hair:{value:TEX[name]?.h||null},tile:{value:new T.Vector2(0,1)},view:{value:new T.Vector3(0,0,1)},shade:{value:C(d.shade)},skin:{value:C(d.skin)},tipA:{value:C(name=='seren'?'#cfbab2':'#fbf9fd')},tipB:{value:C(name=='seren'?'#ff9fb1':'#fbf9fd')}}});
+ (MADE[name]||=[]).push(m);const o=new T.Mesh(geo(d),m);o.scale.setScalar(.262);o.position.set(0,.12-.6*.262,.15*.262);
+ o.mood=q=>{let i=d.moods.indexOf(ALIAS[name][q]||q);if(i<0)i=0;m.uniforms.tile.value.set(i*2,i*2+1)};
+ o.seenFrom=a=>m.uniforms.view.value.set(-Math.sin(a),0,Math.cos(a));return o}

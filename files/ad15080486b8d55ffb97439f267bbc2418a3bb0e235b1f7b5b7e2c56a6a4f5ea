@@ -1,0 +1,48 @@
+// What the one you are not playing would like to do. He comes over and asks; you say yes, or "Later".
+// Every wish happens in the desert palace as it is: the bathhouse, the kitchen, the library, the couch under the stars.
+const R=(A,S)=>({A,S});
+export const ASK={
+ bath:R(['Habibi, the bathhouse is warm. It only lacks you.','There is sand in places I did not know I had. Come bathe with me.','I had rose petals put in the bath. All of them. Come and see.'],['Amar, the water is warm. Would you... take a bath with me?','You have sand in your hair, my sultan. Come, let me wash it out for you.','I put roses in the bath. It is too big for only one of us.']),
+ cook:R(['I want to cook for you. Do not laugh. I own nine kitchens.','Habibi, teach me the soup again. I only watched your hands last time.','I am hungry, and I want to be useful. Quickly, before it passes.'],['Amar, would you cook with me? You can hold the spoon.','I want to make you something warm. Will you help me?','I have an idea for the kitchen. It needs somebody tall.']),
+ stars:R(['Come out with me, habibi. The stars have dressed up for you.','I want to show you a star. I am thinking of buying it.','The night is clear. Lie to me about the names of the stars.'],['Amar, the sky is so clear tonight. Shall we sit outside and look?','Come watch the stars with me? I will bring the blanket.','I counted the stars and lost my place. Can we start again together?']),
+ scope:R(['There is something in the telescope that I want you to see. It is the moon.','Habibi, come to the library. I found a light in the sky that nobody owns yet.'],['Amar, can you hold the telescope for me again? You do it so well.','Will you show me the moon? I like how you explain it wrong.']),
+ read:R(['Read to me, habibi. I will pretend to follow the story.','The library is cool and quiet. I would like to be quiet with you.'],['Amar, would you sit and read with me? I marked our page.','I found a book about a prince. Come, I will do all the voices.']),
+ chess:R(['One round on the board, habibi. If I win, I get a kiss. If I lose, also.','I have a new plan for the board. It is brilliant. Come and beat it.'],['Do you want to play a round with me? I will let you win. A little.','Amar, I practiced on the board. Please be proud of me.']),
+ dance:R(['There is no music, and I want to dance with you. Come here.','A sultan does not ask. ...Would you dance with me?'],['Amar... would you dance with me? Only one turn. Or two.','My feet want to dance, and they asked for you.']),
+ hug:R(['Come here, habibi. I have not held you for almost an hour.','I need you in my arms for a moment. It is a matter of state.'],['Amar, may I have a hug? You do not need to do anything.','I missed you. I know, you were only over there.']),
+ kiss:R(['There is something on your lips, habibi. It should be me.','I was thinking about you, and now it cannot wait.'],['Amar... could you bend down for a moment? I cannot reach.','I want to give you something. Close your eyes. No peeking.']),
+ walk:R(['Walk with me, habibi. The garden behaves better when you hold my hand.','Give me your hand. I want to look at everything I own, and then at the plants.'],['Would you walk with me a little? Your hand is always so warm.','Amar, come for a walk? The roses opened, I want you to see them first.']),
+ cub:R(['The small one is asking for us. Come, we have to look important.','Habibi, the cub refuses my authority. I need you there.'],['Amar, the little one wants to be petted. By both of us, I asked.','Come and see how soft the cub is today. Almost as soft as your hair.'])};
+export const LATER={
+ A:['Later. I will hold you to that, habibi. And also hold you.','A sultan can wait. I have never tried it. How long is later?','Good. I will stand here and be patient and very handsome.'],
+ S:['Of course. Later, then. I will keep it warm for you.','That is all right, Amar. I will wait, I am good at it.','Later! You said it, so now it is a promise.']};
+export const SAD={
+ A:['Twice. I will write a poem about this. A long one.','I see. I will go and be tragic by the fountain.'],
+ S:['Oh... all right. I will just hug a pillow for now.','That is fine. I am not pouting. This is my face.']};
+export const YES={
+ A:['I knew it. You can never say no to me.','Finally. I almost had to ask nicely.'],
+ S:['Really? Now? Come, come!','I hoped you would say yes.']};
+export const STARS=[
+ [['S','That one is so bright. Does it have a name?','happy'],['A','It does now. I named it after you.','teasing'],['S','That is a lantern, Amar.','laughing'],['A','Then it is a very lucky lantern.','lovestruck']],
+ [['A','In the desert the sky comes all the way down to the sand.','calm'],['S','Then we could walk there, and touch it.','happy'],['A','I am touching it already.','lovestruck'],['S','...You are holding my hand, Amar.','flustered']],
+ [['S','Look, one is falling! Quick, wish for something!','surprised'],['A','I have everything I want on this couch.','lovestruck'],['S','Then I will use your wish, too.','shy'],['A','For what?','teasing'],['S','For the same couch, tomorrow.','shy']],
+ [['S','When I was small, I told the stars about my day.','calm'],['A','And now?','calm'],['S','Now I tell you. You answer more.','shy'],['A','I will never stop talking, habibi.','teasing']]];
+export const LABEL={bath:['Take a bath together','can'],cook:['Cook together','pot'],stars:['Watch the stars together','star'],scope:['Go and look','star'],read:['Read together','book'],chess:['Play a round','star'],dance:['Dance','heart'],hug:['Hug him','hug'],kiss:['Kiss him','kiss'],walk:['Take his hand','walk'],cub:['Pet the cub together','paw']};
+// how much each of them likes it
+const LIKE={A:{bath:1.2,cook:.6,stars:1.6,scope:.8,read:.6,chess:1.3,dance:1.3,hug:1.1,kiss:1.5,walk:1,cub:.6},S:{bath:1.1,cook:1.7,stars:1.4,scope:.7,read:1.5,chess:.8,dance:.9,hug:1.5,kiss:1.1,walk:1.3,cub:1.3}};
+export function makeAsks(q){
+ const S=()=>{const D=q.D;D.ask??={};if(D.ask.d!=D.day)D.ask={d:D.day,next:D.min+80+Math.random()*80,last:D.ask.last||[],n:0,later:null};return D.ask};
+ // what can be done right now
+ function can(){const D=q.D,h=q.hour(),wet=q.rainy(),storm=q.stormy(),did=e=>D.ev[e]==D.day,night=h>=19.5&&h<21.6,L=[];
+  if(h>=15.5&&h<21&&!did('bath'))L.push('bath');if((h>=10.5&&h<14.5||h>=16.5&&h<18.6)&&D.ate!=D.day&&D.kit)L.push('cook');
+  if(night&&!wet&&!storm)L.push('stars');if(night)L.push('scope');if(h>=8.5&&h<19)L.push('read');if(h>=9&&h<21)L.push('chess');
+  if(q.here()=='out'&&!wet&&!storm&&h>=16&&q.room4())L.push('dance');if(q.room4()){L.push('hug');if(D.hearts>=6)L.push('kiss')}
+  if(q.here()=='out'&&!wet&&!storm&&h<19.5&&!q.hands())L.push('walk');if(q.cubNear())L.push('cub');return L}
+ return{ASK,LABEL,S,can,
+  // is it time for a wish? then its name
+  due(){const D=q.D,s=S(),h=q.hour();if(D.step<8||h<8||h>=21.6||s.n>=(s.later?6:4)||D.min<s.next)return null;const ok=can();if(s.later){if(ok.includes(s.later))return s.later;s.later=null;s.next=D.min+30;return null}
+   const o=q.who(),L=ok.filter(k=>!s.last.includes(k)).map(k=>[LIKE[o][k]*(q.rainy()&&/read|chess|cook|bath/.test(k)?1.8:1),k]);if(!L.length)return null;let r=Math.random()*L.reduce((a,[w])=>a+w,0);for(const[w,k]of L)if((r-=w)<=0)return k;return L[0][1]},
+  asked(id){const s=S();s.n++;s.next=q.D.min+150+Math.random()*90;s.again=s.later==id;s.later=null;s.last=[id,...s.last.filter(k=>k!=id)].slice(0,5)},
+  yes(){const s=S();s.again=false;s.next=q.D.min+150+Math.random()*90},
+  // "later" is a promise: he asks once more, and after that he only pouts a little. Gives back his answer
+  no(id){const s=S();if(s.again){s.again=false;s.next=q.D.min+150;return SAD}s.later=id;s.next=q.D.min+55+Math.random()*25;return LATER}}}

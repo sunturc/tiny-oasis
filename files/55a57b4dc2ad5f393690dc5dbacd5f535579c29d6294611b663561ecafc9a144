@@ -1,0 +1,63 @@
+// The big companions, small at first. Clay parts from env/cub.py, moved by hand: sitting, curled up, walking, playing, being patted.
+import * as T from 'three';
+import CUB from './cub.js';
+import {air,AIR} from './sky.js';
+const raw=(s,A)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new A(u.buffer)};
+export function geo(d){const p=raw(d.p,Uint16Array),f=new Float32Array(p.length),g=new T.BufferGeometry();for(let i=0;i<p.length;i++)f[i]=p[i]*d.s+d.o[i%3];g.setAttribute('position',new T.BufferAttribute(f,3));g.setAttribute('normal',new T.BufferAttribute(Float32Array.from(raw(d.n,Int8Array),v=>v/127),3));const c=raw(d.c,Uint8Array),k=new Float32Array(c.length),col=new T.Color();for(let i=0;i<c.length;i+=3){col.setRGB(c[i]/255,c[i+1]/255,c[i+2]/255,T.SRGBColorSpace);k[i]=col.r;k[i+1]=col.g;k[i+2]=col.b}g.setAttribute('color',new T.BufferAttribute(k,3));g.setIndex(new T.BufferAttribute(raw(d.i,Uint16Array),1));return g}
+// soft clay with a velvet edge, so that black still shows its shape
+const UPY=new T.Vector3(0,1,0);
+export function clayColor(o={}){const m=new T.MeshBasicMaterial({vertexColors:true,...o});m.onBeforeCompile=s=>{Object.assign(s.uniforms,air);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vN,vW,vE;').replace('#include <begin_vertex>','#include <begin_vertex>\nvN=normalize(normalMatrix*normal);vE=(modelViewMatrix*vec4(position,1.)).xyz;vW=(modelMatrix*vec4(position,1.)).xyz;');
+ s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vN,vW,vE;'+AIR).replace('#include <color_fragment>',`#include <color_fragment>
+ {vec3 n=normalize(vN);float li=smoothstep(-.35,.95,dot(n,vec3(-.42,.70,.58))),rim=pow(1.-max(0.,dot(n,normalize(-vE))),2.6);vec3 c=diffuseColor.rgb;c=c*mix(vec3(.62,.58,.68),vec3(1.16,1.13,1.08),li)+vec3(.075,.062,.095)*rim*(.35+.65*li)+vec3(.05,.045,.06)*pow(max(0.,dot(n,normalize(vec3(-.35,.75,.75)))),14.);diffuseColor.rgb=air(c,vW,1.);}`)};m.customProgramCacheKey=()=>'claycolor';return m}
+// the same cub in other coats: plain fur colours here, stripes and white patches painted by the shader so their edges stay crisp
+export const COATS={black:null,white:{fur:'#fff1dc',pale:'#fffaf0',line:'#f3dcc4',eye:'#ffab26',lid:'#8a6a72',stripe:0},tiger:{fur:'#f58a2c',pale:'#fff3e2',line:'#3a1f26',eye:'#ffc22e',lid:'#3a1f26',stripe:1},lion:{fur:'#f3b24a',pale:'#fff0d2',line:'#c9722a',eye:'#7ec850',lid:'#8a4a20',stripe:0},snow:{fur:'#fbf3ea',pale:'#ffffff',line:'#4a4152',eye:'#4fc4ee',lid:'#4a4152',stripe:1}};
+const KIND={body:1,leg:2,head:3,tail:4};
+function coatMat(o){const m=clayColor(),was=m.onBeforeCompile,c=x=>({value:new T.Color(x)});m.onBeforeCompile=s=>{was(s);Object.assign(s.uniforms,{fur:c(o.fur),pale:c(o.pale),line:c(o.line),striped:{value:o.stripe}});
+ s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 coat;varying vec4 vQ;').replace('#include <begin_vertex>','#include <begin_vertex>\nvQ=coat;');
+ s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+varying vec4 vQ;uniform vec3 fur,pale,line;uniform float striped;
+float ed(float d){return clamp(.5-d/max(fwidth(d),.0008),0.,1.);}
+// a stripe across t, pointed at both ends: along runs 0 to 1
+float sp(float t,float along,float w){float k=clamp(along*(1.-along)*4.,0.,1.);return ed(abs(t)-w*sqrt(k))*step(0.,along)*step(along,1.);}
+float drop(vec2 p,vec2 c,vec2 r){return ed(length((p-c)/r)-1.);}`).replace('#include <color_fragment>',`#include <color_fragment>
+ if(vQ.w>.5){vec3 q=vQ.xyz,f=fur;float ax=abs(q.x),st=0.,wh=0.;
+  if(vQ.w<1.5){float a=atan(ax,q.y-.44);wh=ed(2.25-a+.10*sin(q.z*9.));wh=max(wh,ed(length(vec2(ax/.15,(q.y-.44)/.17))-1.)*step(.3,q.z));
+   float z=q.z+.62+.035*sin(a*2.4),i=floor(z/.150),t=fract(z/.150)-.5;st=ed(abs(t)-.24*(1.-a/(1.75+.35*mod(i,2.))))*step(a,2.1)*step(q.z,.25);}
+  else if(vQ.w<2.5){wh=ed(q.y+.235);float a=atan(ax,abs(q.z))/1.5708;float t=fract((q.y+.02)/.105)-.5;st=ed(abs(t)-.23*smoothstep(.0,.8,a))*step(-.20,q.y)*step(q.y,.02);}
+  else if(vQ.w<3.5){float fr=step(.05,q.z);vec2 p=vec2(ax,q.y);
+   wh=fr*max(max(drop(p,vec2(0.,.12),vec2(.20,.15)),drop(p,vec2(.27,.15),vec2(.17,.125))),drop(p,vec2(.185,.485),vec2(.075,.040)));wh=max(wh,ed(q.y-.04));
+   st=max(st,sp(q.x,(q.y-.475)/.24,.030)*step(-.1,q.z));st=max(st,sp(ax-.088-(q.y-.5)*.16,(q.y-.505)/.19,.024)*step(-.1,q.z));
+   for(int k=0;k<3;k++){float h=.40-.105*float(k);st=max(st,sp(q.y-h+(.42-ax)*.18,(q.z+.20)/.42,.027)*step(.27,ax));}
+   for(int k=0;k<3;k++){float h=.52-.13*float(k);st=max(st,sp(q.y-h,(q.x+.27)/.54,.030)*step(q.z,-.12));}
+   float er=step(.60,q.y)*step(.12,ax);st=max(st,er*max(ed(.735-q.y),step(q.z,-.03)*(1.-drop(p,vec2(.29,.69),vec2(.055,.045)))));}
+  else{float t=fract(q.y*4.6)-.5;st=max(ed(abs(t)-.24),ed(.87-q.y));}
+  if(vQ.w>3.5)wh=0.;f=mix(f,pale,wh);f=mix(f,line,st*striped);diffuseColor.rgb=f;}`)};m.customProgramCacheKey=()=>'coat';return m}
+function dress(g,k,o){const p=g.attributes.position,c=g.attributes.color,n=p.count,q=new Float32Array(n*4),h=c.array,is=(i,r,gg,b)=>Math.abs(h[i*3]-r)+Math.abs(h[i*3+1]-gg)+Math.abs(h[i*3+2]-b)<.01,lin=x=>{const z=new T.Color().setRGB(...x,T.SRGBColorSpace);return[z.r,z.g,z.b]},F=[[.118,.108,.148],[.175,.160,.215],[.215,.195,.260]].map(lin),A=lin([1,.66,.12]),L=lin([.66,.60,.74]),eye=new T.Color(o.eye),lid=new T.Color(o.lid),pale=new T.Color(o.pale);
+ for(let i=0;i<n;i++){q.set([p.getX(i),p.getY(i),p.getZ(i),0],i*4);if(is(i,...F[2]))pale.toArray(h,i*3);else if(KIND[k]&&(is(i,...F[0])||is(i,...F[1])))q[i*4+3]=KIND[k];else if(is(i,...A))eye.toArray(h,i*3);else if(is(i,...L))lid.toArray(h,i*3)}
+ g.setAttribute('coat',new T.BufferAttribute(q,4));return g}
+// kind: '' the cub, 'lion' with a mane, 'wolf' with a body of his own (both need the shapes of friends-clay.js in F)
+export function makeCub(coat='black',kind='',F=null){const D=kind=='wolf'?F:CUB;const root=new T.Group(),g=new T.Group(),made=[];root.add(g);g.scale.setScalar(1.15);const mat=clayColor(),M=(k)=>{const m=new T.Mesh(geo(D[k]),mat);m.castShadow=true;made.push([m,k]);return m};
+ const hip=new T.Group();g.add(hip);const body=M('body');hip.add(body);const lg=M('leg').geometry,legs=[[-.135,.37,.235],[.135,.37,.235],[-.14,.37,-.36],[.14,.37,-.36]].map(p=>{const l=new T.Mesh(lg,mat);l.castShadow=true;made.push([l,'leg']);l.position.set(...p);hip.add(l);return l});
+ const neck=new T.Group();neck.position.set(0,.70,.30);hip.add(neck);const head=M('head'),eyes=M('eyes'),lids=M('lids');neck.add(head,eyes,lids);eyes.castShadow=lids.castShadow=false;lids.visible=false;
+ // the tail bends every frame
+ const N=11,R=8,tp=new Float32Array((N+1)*R*3+3),tn=new Float32Array(tp.length),tc=new Float32Array(tp.length),ti=[];const col=new T.Color('#1f1c27');for(let i=0;i<tc.length;i+=3)col.toArray(tc,i);for(let i=0;i<N;i++)for(let j=0;j<R;j++){const a=i*R+j,b=i*R+(j+1)%R;ti.push(a,b,a+R,b,b+R,a+R)}for(let j=0;j<R;j++)ti.push(N*R+j,N*R+(j+1)%R,(N+1)*R);const tg=new T.BufferGeometry();tg.setAttribute('position',new T.BufferAttribute(tp,3));tg.setAttribute('normal',new T.BufferAttribute(tn,3));tg.setAttribute('color',new T.BufferAttribute(tc,3));tg.setIndex(ti);const tail=new T.Mesh(tg,mat);tail.frustumCulled=false;tail.castShadow=true;hip.add(tail);
+ {const q=new Float32Array(tp.length/3*4);for(let i=0;i<q.length/4;i++)q.set([0,Math.min(1,Math.floor(i/R)/N),0,4],i*4);tg.setAttribute('coat',new T.BufferAttribute(q,4))}
+ let tuft=null;if(kind=='lion'){const m=clayColor(),a=new T.Mesh(geo(F.mane),m);a.castShadow=true;neck.add(a);tuft=new T.Mesh(geo(F.tuft),m);hip.add(tuft)}
+ if(kind=='wolf'){const a=new T.Color('#8f97b4'),b=new T.Color('#f6f3f8');for(let i=0;i<tc.length/3;i++)(i/R>N*.62?b:a).toArray(tc,i*3)}
+ // change the coat: new colours on the same clay
+ function wear(k){const o=COATS[k],m=o?coatMat(o):clayColor(),done={};for(const[q,n]of made){q.geometry=done[n]??=o?dress(geo(D[n]),n,o):geo(D[n]);q.material=m}tail.material=m;me.coat=k}
+ const v=new T.Vector3(),q=new T.Quaternion(),d=new T.Vector3(),X=new T.Vector3(),Y=new T.Vector3(),E=new T.Euler();
+ function bend(up,curl,side,wrap){v.set(0,.50,-.55);let a=up,b=Math.PI+side;for(let i=0;i<=N;i++){const u=i/N;d.set(Math.sin(b)*Math.cos(a),Math.sin(a),Math.cos(b)*Math.cos(a));X.set(Math.cos(b),0,-Math.sin(b));Y.crossVectors(d,X);const r=kind=='wolf'?.050+.088*Math.sin(Math.PI*Math.pow(u,.85))+.012*(1-u):kind=='lion'?.052-.010*u:.068-.012*u+(u>.86?.012:0);for(let j=0;j<R;j++){const t=j/R*Math.PI*2,c=Math.cos(t),s=Math.sin(t),k=(i*R+j)*3;for(let e=0;e<3;e++){const n=X.getComponent(e)*c+Y.getComponent(e)*s;tn[k+e]=n;tp[k+e]=v.getComponent(e)+n*r}}if(i<N)v.addScaledVector(d,.078);a+=curl/N;b+=wrap/N}const k=(N+1)*R*3;v.addScaledVector(d,.05);v.toArray(tp,k);d.toArray(tn,k);if(tuft){tuft.position.copy(v);tuft.quaternion.setFromUnitVectors(UPY,d)}tg.attributes.position.needsUpdate=tg.attributes.normal.needsUpdate=true}
+ // pose values: [body height, body pitch, front legs, back legs, leg spread, neck x, neck roll, tail up, tail curl, tail wrap, legs shown]
+ const P={stand:[0,0,0,0,0,0,0,.5,1.1,0,1],sit:[-.03,-.52,.50,-.95,0,.42,0,-.35,.8,1.9,1],curl:[-.235,0,-1.45,1.35,0,.50,.50,-.12,0,2.7,1],belly:[0,0,-.55,.55,.22,.10,-1.75,-.2,.9,1.2,1,2.45],crouch:[-.13,.14,-.7,.35,0,-.18,0,.2,.5,.2,1]};
+ const me={root,name:'cub',pose:'sit',yaw:0,wantYaw:0,walking:false,rate:11,step:0,hop:0,mood:'open',tilt:0,wantTilt:0,sway:1,now:[...P.sit,0],R:.45,
+  headPos(o,up=0){neck.updateWorldMatrix(true,false);return neck.localToWorld(o.set(0,.35+up,0))},
+  update(dt,t){const w=P[me.walking?'stand':me.pose],e=Math.min(1,dt*7);for(let i=0;i<12;i++)me.now[i]+=((w[i]||0)-me.now[i])*e;const n=me.now;me.yaw+=((me.wantYaw-me.yaw+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*8);root.rotation.y=me.yaw;const s=me.walking?Math.sin(me.step+=dt*me.rate):0;me.hop=Math.max(0,me.hop-dt*1.7);
+   const asleep=me.mood=='sleep',br=Math.sin(t*(asleep?1.5:2.4))*(asleep?.022:.010);g.position.y=Math.abs(Math.sin(me.hop*Math.PI*2))*.3*Math.min(1,me.hop*2)+(me.walking?Math.abs(s)*.045:0);
+   // sitting turns around the back paws
+   hip.position.set(0,n[0],0);hip.rotation.x=n[1];hip.rotation.z=n[11];if(n[1]<-.05){const k=Math.min(1,-n[1]/.52);hip.position.y=n[0]+.0*k;hip.position.z=.10*k}{const r=n[11];if(r>.01){const k=Math.min(1,r/2.4),h=.455+(.285-.455)*k*k;hip.position.y=h-.455*Math.cos(r);hip.position.x=.455*Math.sin(r)}}
+   body.scale.set(1+br,1+br,1);legs.forEach((l,i)=>{const f=i<2;l.rotation.x=(f?n[2]:n[3])+s*(i==0||i==3?.55:-.55);l.rotation.z=(i%2?1:-1)*n[4];if(!f&&me.now[1]<-.2)l.position.y=.30;else l.position.y=.37});
+   me.tilt+=(me.wantTilt-me.tilt)*Math.min(1,dt*5);neck.rotation.set(n[5]+Math.sin(t*1.3)*.02,Math.sin(t*.7)*.05*me.sway+(me.pose=='curl'&&!me.walking?.75:0),n[6]+me.tilt);
+   bend(n[7]+Math.sin(t*1.9)*.10,n[8]+Math.sin(t*2.6)*.35*me.sway,Math.sin(t*2.2)*.28*me.sway,n[9]);
+   me.blink=(me.blink??2)-dt;if(me.blink<-.13)me.blink=1.5+Math.random()*4;const c=asleep||me.mood=='happy'||me.blink<0;eyes.visible=!c;lids.visible=c}};
+ me.coat=coat;me.kind=kind;if(coat!='black'&&kind!='wolf')wear(coat);me.wear=wear;return me}

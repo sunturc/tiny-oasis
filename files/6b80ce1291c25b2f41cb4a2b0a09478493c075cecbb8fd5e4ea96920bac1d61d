@@ -1,0 +1,33 @@
+// What lies around the rooms and the cave: one deep plum dusk everywhere, a thick clay edge under every floor, and dark rock around the old waterway.
+import * as T from 'three';
+import {SKY} from './dome.js';
+export const DUSK=[.030,.017,.036];
+const VS='varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+// the front edge of a floor, rounded at the top and lost in the dusk below; tint: the light of the room
+export function edge(W,D,tint){const s=[[-.95,-.16],[-.05,-.10],[.10,-.05],[.26,-.10],[.35,-.22],[.38,-.40],[.36,-1.1],[.30,-2.6]],P=[],I=[],L=W+.86;for(const[z,y]of s)P.push(-L,y,D+.62+z,L,y,D+.62+z);for(let i=0;i<s.length-1;i++){const a=i*2;I.push(a,a+2,a+1,a+1,a+2,a+3)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);
+ const m=new T.Mesh(g,new T.ShaderMaterial({uniforms:{tint:{value:tint}},transparent:true,depthWrite:false,vertexShader:VS,fragmentShader:`uniform vec3 tint;varying vec3 p;void main(){float y=-p.y;vec3 c=mix(vec3(.84,.60,.36),vec3(.50,.29,.20),smoothstep(.10,.36,y));c=mix(c,vec3(.74,.43,.13),smoothstep(.42,.45,y)*smoothstep(.62,.59,y));c*=.93+.07*sin(p.x*2.1+sin(p.x*.7)*2.);gl_FragColor=vec4(c*tint,1.-smoothstep(.65,2.3,y));
+ #include <colorspace_fragment>
+ }`}));m.renderOrder=-1;return m}
+// what the windows look out on: the same sky and far desert as outside, in the colours of the hour. at: which part of the desert (0..1), dim: how dark the room is
+export function view(x,w,D,at,dim,up={value:1}){const g=new T.PlaneGeometry(w+2.4,5.2),U={at:{value:at},dim,up};for(const k of['land','sky','top','mid','low','cl','cs','la','hf','hn','st','cn','time'])U[k]=SKY[k];
+ const m=new T.Mesh(g,new T.ShaderMaterial({uniforms:U,vertexShader:'varying vec3 p,r;void main(){p=position;vec4 q=modelMatrix*vec4(position,1.);r=q.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*q;}',fragmentShader:`uniform sampler2D land,sky;uniform vec3 top,mid,low,cl,cs,la;uniform float at,dim,hf,hn,st,cn,time,up;varying vec3 p,r;
+ vec4 strip(float u,float e,float lo,float a){return texture2D(land,vec2(u,a+.5*clamp((e-lo)/18.,.055,.99)));}
+ void main(){if(up<.999&&p.y+4.1>up*6.8)discard;float e=(p.y+1.1)*4.6,u=at+(p.x+clamp(r.x/max(-r.z,.5),-1.2,1.2)*1.6)*4.6/360.;
+  vec3 o=mix(mix(low,mid,smoothstep(0.,9.,e)),top,smoothstep(7.,24.,e));
+  if(st>.02){vec2 g=vec2(p.x*3.2,p.y*3.2),i=floor(g),h=fract(sin(vec2(dot(i,vec2(127.1,311.7)),dot(i,vec2(269.5,183.3))))*43758.5);o+=vec3(1.,.95,.82)*st*step(.45,h.x)*(1.-smoothstep(.05,.13,length(fract(g)-.2-h*.6)))*smoothstep(2.,6.,e);}
+  vec2 k=texture2D(sky,vec2(u*2.+time*.0002,clamp((e+2.)/30.,.01,.99))).rg;o=mix(o,mix(cs,cl,smoothstep(0.,.92,k.r)),smoothstep(.02,.98,k.g)*cn*.9);
+  vec4 q=strip(u,e,-3.,.5);o=mix(o,mix(q.rgb*la,low,hf),smoothstep(.1,.9,q.a)*step(e,14.8));
+  q=strip(u,e,-4.,0.);o=mix(o,mix(q.rgb*la,low,hn*.6),smoothstep(.1,.9,q.a)*step(e,13.8));
+  gl_FragColor=vec4(o*dim,1.);
+ #include <colorspace_fragment>
+ }`}));m.position.set(x,2.7,-D-1.0);return m}
+// a soft pool of light on the ground far below the room you stand in
+export function pool(){const at={value:new T.Vector4(0,0,8,5)},g=new T.PlaneGeometry(150,150).rotateX(-Math.PI/2),m=new T.Mesh(g,new T.ShaderMaterial({uniforms:{at,k:{value:1}},transparent:true,depthWrite:false,vertexShader:VS,fragmentShader:`uniform vec4 at;uniform float k;varying vec3 p;void main(){vec2 d=max(abs(p.xz-at.xy)-at.zw,0.);float l=exp(-length(d)*.24),n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))/255.;gl_FragColor=vec4(vec3(.115,.052,.095)*k+n,l*.9);
+ #include <colorspace_fragment>
+ }`}));m.position.y=-2.7;m.renderOrder=-2;m.frustumCulled=false;return{m,at,k:m.material.uniforms.k}}
+// dark rock around one floor of the cave, three rows deep, dimmer with every row
+const lump=(()=>{const g=new T.IcosahedronGeometry(1,3),p=g.attributes.position,c=[];for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),b=1+.09*Math.sin(x*4+z*2.3)*Math.cos(y*3.4+x)+.05*Math.sin(z*6+y*3);p.setXYZ(i,x*b,y*b,z*b);const l=.42+.58*Math.max(0,y*.9+z*.25);c.push(l,l,l)}g.setAttribute('color',new T.Float32BufferAttribute(c,3));return g})();
+export function rocks(F,CX,U){const away=(x,z)=>{let vx=0,vz=0,d=99;for(const q of has){const[a,b]=q.split(',').map(Number),X=CX+(a-(nx-1)/2)*U,Z=(b-(nz-1)/2)*U,dx=x-Math.max(X-U/2,Math.min(X+U/2,x)),dz=z-Math.max(Z-U/2,Math.min(Z+U/2,z)),e=Math.hypot(dx,dz);if(e<d){d=e;vx=dx;vz=dz}}return[d,vx/(d||1),vz/(d||1)]};const{nx,nz,S}=F,has=new Set(),key=(i,j)=>i+','+j;for(const[k,x,z]of S)if(/^(floor|channel)/.test(k))has.add(key(Math.round((x-CX)/U+(nx-1)/2),Math.round(z/U+(nz-1)/2)));if(F.stairs)has.add(key(Math.round((F.stairs[0]-CX)/U+(nx-1)/2),Math.round(F.stairs[1]/U+(nz-1)/2)));
+ const L=[];for(let i=-5;i<nx+5;i++)for(let j=-5;j<nz+3;j++){if(has.has(key(i,j)))continue;let d=9,row=-1;const own=Math.max(0,Math.min(nx-1,i));for(const q of has){const[a,b]=q.split(',').map(Number),e=Math.hypot(a-i,b-j);if(e<d)d=e;if(a==own&&b>row)row=b}const front=j>row;if(d>4.6)continue;for(let q=0;q<2;q++){const r=(n)=>{const s=Math.sin(i*127.1+j*311.7+n*74.7+q*19.3)*43758.5;return s-Math.floor(s)};L.push({d,front,x:CX+(i-(nx-1)/2)*U+(r(1)-.5)*1.5+(q-.5)*1.4,z:(j-(nz-1)/2)*U+(r(2)-.5)*1.5+(d<1.2?(j<0?-.9:front?1.6:0):0),s:1.25+r(3)*.7,t:r(4)})}}
+ const o=new T.InstancedMesh(lump,new T.MeshBasicMaterial({vertexColors:true}),L.length),M=new T.Matrix4(),Q=new T.Quaternion(),C=new T.Color();for(const l of L){/* never closer than the wall itself */const[d,vx,vz]=away(l.x,l.z),need=l.s*1.15+(l.front?.9:vz<-.5?2.3:1.25);if(d<need){l.x+=vx*(need-d);l.z+=vz*(need-d)}}L.forEach((l,i)=>{const y=l.front?-1.9-.5*l.d:(l.d<1.5?.9:1.5)-.45*l.d,k=Math.exp(-(l.d-1)*.62);M.compose(new T.Vector3(l.x,y,l.z),Q.setFromAxisAngle(new T.Vector3(0,1,0),l.t*6),new T.Vector3(l.s,l.s*.95,l.s));o.setMatrixAt(i,M);o.setColorAt(i,C.setRGB(.155+.03*l.t,.066,.056).multiplyScalar(k).lerp(new T.Color(...DUSK).multiplyScalar(1.4),1-k))});o.frustumCulled=false;return o}

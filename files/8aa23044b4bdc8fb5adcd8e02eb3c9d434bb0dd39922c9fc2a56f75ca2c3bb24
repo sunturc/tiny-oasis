@@ -1,0 +1,73 @@
+// Amar and Seren: 3D bodies with swappable arm poses, drawn heads with swappable moods
+import * as T from 'three';
+import {V,M,cloth,mats,add,sph,tube,lathe,limb,bake} from './world.js';
+import {OUTFITS} from './outfits.js';
+import {makeHead} from './head3d.js';
+const {gold,teal}=mats;
+const part=(m,p)=>{const c=m.clone();c.userData={part:p};return c},black=part(mats.black,'robe'),goldT=part(mats.gold,'trim'),pink=part(mats.pink,'trim'),rose=part(mats.rose,'sash'),snow=part(cloth,'robe');
+// both of them against the world
+export const SIZE=.86;
+// the whole figure leans back a little towards the high camera, head and body as one, so every turn looks like the showcase
+const LF=new T.Vector3(),LX=new T.Vector3(1,0,0),LY=new T.Vector3(0,1,0),LQ=new T.Quaternion();
+export function lean(q,camQ,yaw){LF.set(0,0,1).applyQuaternion(camQ);return q.setFromAxisAngle(LX,-Math.max(0,Math.asin(Math.min(1,LF.y))-.17)).multiply(LQ.setFromAxisAngle(LY,yaw))}
+export const LOOK={amar:{robe:'#2b2630',trim:'#eeb23c'},seren:{robe:'#fffaf4',trim:'#f79bb0',sash:'#e8607f'}};
+// soft edge line in the cloth's own colour
+const inkOf=c=>{const h={};c.getHSL(h);return new T.Color().setHSL(h.h,Math.min(1,h.s*.8),h.l<.3?h.l+.13:h.l*.80)};
+export function ink(root){const L=[];root.traverse(o=>{if(o.isMesh&&o.material.isMeshToonMaterial){o.receiveShadow=false;L.push(o)}});
+ for(const o of L){const m=new T.MeshBasicMaterial({color:inkOf(o.material.color),side:T.BackSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:3000});m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec3 on=normalize(normalMatrix*normal);gl_Position.xy+=normalize(on.xy+1e-5)*vec2(projectionMatrix[0][0],projectionMatrix[1][1])*.014;')};m.userData.tag='ink'+o.material.color.getHexString();o.add(new T.Mesh(o.geometry,m))}return root}
+export const ARMS={ // shoulder (X,Y), arm scale k -> points for the arm on side +1
+ rest:(X,Y,k)=>[[X,Y,0],[X+.20*k,Y-.28*k,.02],[X+.27*k,Y-.54*k,.12]],
+ hold:(X,Y,k)=>[[X,Y,.02],[X+.17*k,Y-.28*k,.14],[X+.07*k,Y-.43*k,.42],[X-.09*k,Y-.38*k,.58]],
+ shy:(X,Y,k)=>[[X,Y,.01],[X+.19*k,Y-.29*k,.12],[X+.04*k,Y-.34*k,.36],[X-.12*k,Y-.24*k,.44]],
+ out:(X,Y,k)=>[[X,Y,0],[X+.25*k,Y-.10*k,.10],[X+.50*k,Y+.04*k,.24]],
+ lead:(X,Y,k)=>[[X,Y,0],[X+.15,Y-.30,.02],[X+.25,Y-.62,.05]],   // Amar, reaching down to Seren's hand
+ give:(X,Y,k)=>[[X,Y,0],[X+.17,Y-.12,.02],[X+.36,Y-.08,.05]],   // Seren, reaching up to Amar's hand
+ round:(X,Y,k)=>[[X,Y,0],[X+.28,Y-.10,-.04],[X+.62,Y-.16,.10]],   // round the shoulders of whoever sits beside
+ hug:(X,Y,k)=>[[X,Y,0],[X+.18*k,Y-.14*k,.28],[X+.04*k,Y-.14*k,.62]]};
+export const POSE={rest:['rest','rest'],hold:['hold','rest'],shy:['shy','shy'],out:['out','out'],hug:['hug','hug'],wave:['rest','out'],both:['hold','hold'],work:['hold','hold'],round:['rest','round'],lap:['rest','shy'],linkL:['rest','lead'],linkR:['lead','rest'],giveL:['rest','give'],giveR:['give','rest']};
+function amarBody(g){const sk=M('#a5653d');
+ lathe(g,[[.0,1.84],[.13,1.82],[.20,1.72],[.37,1.60],[.43,1.40],[.40,1.12],[.38,.92],[0,.90]],sk);
+ lathe(g,[[0,1.04],[.40,1.03],[.42,.95],[.41,.80],[.38,.70],[0,.68]],cloth);
+ lathe(g,[[.395,1.06],[.435,1.03],[.435,.95],[.40,.92]],gold);add(g,sph(.075),teal,0,.995,.385);
+ const robe=[[.17,1.80],[.30,1.71],[.44,1.58],[.485,1.38],[.47,1.10],[.50,.80],[.58,.42]],op=.50;
+ lathe(g,robe,black,op,Math.PI*2-op*2);const sp=new T.SplineCurve(robe.map(q=>new T.Vector2(...q))).getPoints(14);
+ for(const q of[-1,1])g.add(tube(sp.map(p=>V(Math.sin(q*op)*p.x,p.y,Math.cos(op)*p.x*.86+.012)),()=>.042,goldT,{n:50}));
+ const hem=[];for(let i=0;i<=30;i++){const a=op+(Math.PI*2-op*2)*i/30;hem.push(V(Math.sin(a)*.58,.42,Math.cos(a)*.58*.86))}g.add(tube(hem,()=>.036,goldT,{n:80}));
+ g.add(tube([V(-.19,1.70,.17),V(-.10,1.50,.36),V(0,1.44,.385),V(.10,1.50,.36),V(.19,1.70,.17)],()=>.026,gold));add(g,sph(.05),teal,0,1.41,.395);return sk}
+function serenBody(g){const sk=M('#ffe7dc');
+ lathe(g,[[0,1.40],[.12,1.38],[.18,1.30],[0,1.2]],sk);
+ lathe(g,[[.30,.50],[.395,.32],[.42,.20],[.40,.17],[0,.2]],pink);
+ lathe(g,[[.13,1.37],[.22,1.30],[.32,1.20],[.35,1.03],[.31,.86],[.35,.66],[.45,.33],[.43,.29],[.0,.36]],snow);
+ lathe(g,[[.33,.90],[.375,.87],[.375,.72],[.35,.69]],rose);add(g,sph(.055),gold,0,.795,.33);
+ for(const q of[-1,1])g.add(tube([V(q*.17,1.36,.06),V(q*.12,1.22,.24),V(0,1.07,.315),V(-q*.09,.98,.31)],()=>.036,pink,{flat:.7}));return sk}
+const SPEC={amar:{body:amarBody,head:2.40,scale:1.46*SIZE,X:.33,Y:1.60,k:1,r:[.125,.135],arm:black,cuff:goldT,leg:cloth,mit:1,hip:.95,lx:.18,lr:.165,shoe:gold,tall:3.0},
+ seren:{body:serenBody,head:1.95,scale:1.292*SIZE,X:.27,Y:1.21,k:.8,r:[.105,.155],arm:snow,cuff:pink,leg:snow,mit:.86,hip:.7,lx:.145,lr:.135,shoe:pink,tall:2.55}};
+const fw=new T.Vector3(),up=new T.Vector3(0,1,0),qy=new T.Quaternion();
+export const EVERYDAY={amar:'cloak',seren:'blossomB'};
+export function makeChar(name,outfit=EVERYDAY[name]){const S={...SPEC[name],...OUTFITS[outfit]},root=new T.Group(),g=new T.Group(),body=new T.Group();root.add(g);g.add(body);g.scale.setScalar(S.scale);const sk=S.body(body)||M(name=='amar'?'#a5653d':'#ffe7dc');
+ const legs=[-1,1].map(q=>{const p=new T.Group();p.position.set(q*S.lx,S.hip,0);body.add(p);if(S.puff){lathe(p,[[.10,.04],[.17,-.10],[.20,-.32],[.17,-.48],[.10,-.55]],S.leg,0,Math.PI*2,1);lathe(p,[[.10,-.53],[.118,-.55],[.118,-.60],[.10,-.62]],S.shoe,0,Math.PI*2,1)}else add(p,new T.CylinderGeometry(S.lr,S.lr*.92,S.hip,20),S.leg,0,-S.hip/2+.04,0);add(p,sph(1),S.shoe,0,.075-S.hip,.05,o=>o.scale.set(S.lr*1.12,.085,S.lr*1.5));return p});
+ const arms={};function arm(kind,q){const id=kind+q;if(!arms[id]){const a=new T.Group();limb(a,ARMS[kind](S.X,S.Y,S.k).map(p=>V(q*p[0],p[1],p[2])),...S.r,S.arm,S.cuff,sk,q,S.mit);if(S.band){const c=new T.CatmullRomCurve3(ARMS[kind](S.X,S.Y,S.k).map(p=>V(q*p[0],p[1],p[2])));a.add(tube([.78,.85,.92,1].map(t=>c.getPoint(t)),()=>S.r[1]+.008,S.band,{n:8,s:20}))}ink(a);bake(a);a.traverse(o=>{if(o.isMesh)o.receiveShadow=false});body.add(a);arms[id]=a}return arms[id]}
+ const cloths=[];ink(body);{const st=new T.Group();for(const o of[...body.children])if(!legs.includes(o))st.add(o);bake(st);body.add(st);st.traverse(o=>{if(o.isMesh)cloths.push(o)});legs.forEach(l=>bake(l));body.traverse(o=>{if(o.isMesh)o.receiveShadow=false})}
+ // sitting: the legs swing forward and the cloth below the hips is laid over them. Made once, when first needed
+ let lap=null;const H0=S.hip+.06,lay=o=>{const a=o.geometry,g=a.clone(),q=g.attributes.position,n=g.attributes.normal;for(let i=0;i<q.count;i++){const d=H0-q.getY(i);if(d<=0)continue;q.setY(i,H0-d*.34);q.setZ(i,q.getZ(i)+d*.92);const ny=(n.getY(i)+.92*n.getZ(i))/.34,nx=n.getX(i),nz=n.getZ(i),l=Math.hypot(nx,ny,nz)||1;n.setXYZ(i,nx/l,ny/l,nz/l)}return{o,up:a,sit:g}};
+ let look=LOOK[name];function dye(o){o.traverse(m=>{const p=m.material?.userData?.part;if(p&&m.material.isMeshToonMaterial&&look[p]){m.material.color.set(look[p]);const e=m.children[0]?.material;if(e&&e.side==T.BackSide)e.color.copy(inkOf(m.material.color))}})}
+ const hg=new T.Group();hg.position.y=S.head;g.add(hg);const turn=new T.Group(),tilt=new T.Group();hg.add(turn);turn.add(tilt);
+ const head=makeHead(name);tilt.add(head);
+ const shade=add(hg,new T.SphereGeometry(.82,20,14),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}));shade.receiveShadow=false;
+ const prop=new T.Sprite(new T.SpriteMaterial({transparent:true,depthTest:false}));prop.visible=false;prop.renderOrder=5;prop.scale.setScalar(.62);g.add(prop);
+ const me={name,root,S,mood:'calm',pose:'',yaw:.75,wantYaw:.75,tilt:0,wantTilt:0,walking:false,step:0,rate:10,away:false,look:0,hop:0,sitting:false,seat:0,blinkAt:2+Math.random()*3,phase:Math.random()*6,head,
+  setPose(p){if(me.pose==p)return;me.pose=p;for(const a of Object.values(arms))a.visible=false;POSE[p].forEach((k,i)=>arm(k,i?1:-1).visible=true)},
+  hold(t){prop.visible=!!t;if(t){prop.material.map=t;prop.material.needsUpdate=true;const h=.62;prop.position.set(me.pose=='both'?0:-(S.X-.09*S.k)+.02,S.Y-.26*S.k,1.0);prop.scale.setScalar(h)}},
+  wear(l){look={...LOOK[name],...l};dye(body)},
+  bed(on){body.visible=!on;me.inBed=on},
+  sit(on){if(!!on==me.sitting)return;me.sitting=!!on;lap??=cloths.map(lay);for(const c of lap)c.o.geometry=on?c.sit:c.up;if(!on)legs.forEach(l=>l.rotation.x=0)},
+  wearFlower(o){if(me.flower)me.flower.removeFromParent();me.flower=o;if(o){o.position.set(.62,.34,.44);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(.62,.22,.75).normalize());o.scale.setScalar(1.45);tilt.add(o)}},
+  headPos(v){return hg.getWorldPosition(v)},
+  update(dt,t,camQ){me.yaw+=((me.wantYaw-me.yaw+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*9);lean(g.quaternion,camQ,me.yaw);
+   const w=me.walking?Math.sin((me.step+=dt*(me.walking?me.rate:0))+me.phase):0;const sw=name=='amar'?.30:.42;legs[0].rotation.x=w*sw;legs[1].rotation.x=-w*sw;{const f=[-1,1];POSE[me.pose].forEach((k,i)=>{const a=arms[k+f[i]];if(k!='rest'||!a)return;const th=(a.userData.sw=(a.userData.sw||0)+(f[i]*w*.6-(a.userData.sw||0))*Math.min(1,dt*14)),Y=S.Y;a.rotation.x=th;a.position.set(0,Y-Y*Math.cos(th),-Y*Math.sin(th))})}if(me.sitting)legs.forEach((l,i)=>l.rotation.x=-1.36+Math.sin(t*(name=='amar'?.9:2.2)+i*Math.PI)*(name=='amar'?.02:.09));
+   const br=Math.sin(t*2.1+me.phase)*.012;me.hop=Math.max(0,me.hop-dt*1.7);const h=Math.abs(Math.sin(me.hop*Math.PI*2))*.34*Math.min(1,me.hop*2);
+   me.seat+=((me.sitting?S.scale*-(H0-.30)+.80:0)-me.seat)*Math.min(1,dt*12);g.position.y=(me.walking?Math.abs(w)*.07:0)+h+me.seat;body.scale.y=1+br;hg.position.y=S.head+br*2.2;
+   me.tilt+=(me.wantTilt-me.tilt)*Math.min(1,dt*5);tilt.rotation.z=me.tilt+(me.walking?w*.035:Math.sin(t*1.1+me.phase)*.012);
+   fw.set(0,0,1).applyQuaternion(camQ);head.seenFrom(me.yaw-Math.atan2(fw.x,fw.z));
+   let m=me.mood;if(m=='calm'){me.blinkAt-=dt;if(me.blinkAt<0){m='blink';if(me.blinkAt<-.13)me.blinkAt=2+Math.random()*4}}head.mood(m)}};
+ me.setPose('rest');return me}

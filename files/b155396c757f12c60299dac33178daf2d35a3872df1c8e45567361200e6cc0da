@@ -1,0 +1,21 @@
+// The cozier world: trees and bushes that stand tall over the two of them, bushes at the feet of the trees, high lanterns with
+// strings of small ones between them. Changes the two maps before anybody reads them, so this is loaded first (by sky.js).
+// After a change here, bake the shadows again: node env/growshade.cjs
+import L from './layout.js';
+import V from './valley-map.js';
+const GROW={palmA:1.45,palmB:1.5,palmC:1.4,treeA:1.2,treeB:1.18,bush:1.3},VGROW={palmA:1.45,palmB:1.5,palmC:1.4,bush:1.45,peachtree:1.14,pomtree:1.14,orangetree:1.14};
+export const NEW={out:[],valley:[]},TALL=1.72;
+// ---- everything that grows. The trees by the palace front stay a little smaller, so the windows can be seen
+const hyp=Math.hypot,grow=(M,G,circ)=>{for(const i of M.items){let k=G[i[0]];if(!k)continue;if(M==L&&i[2]<-17)k=1+(k-1)*.5;i[3]*=k;for(const c of circ)if(hyp(c[0]-i[1],c[1]-i[2])<.05)c[2]+=/palm/.test(i[0])?.12:.05}};
+grow(L,GROW,L.circ);grow(V,VGROW,V.circ);
+// ---- bushes in the shade of the trees, where nobody has to walk
+const put=(M,to,n,x,z,s,r,c)=>{const i=[n,x,z,s,r];M.items.push(i);if(c)M.circ.push([x,z,c]);NEW[to].push(i)};
+[[75.05,-11.95],[81.14,-8.85],[74.09,-4.74],[35.15,16.66],[39.55,13.86],[43.75,16.86],[48.15,14.47],[53.9,17.14],[74.75,15.26],[29.44,37.02],[25.37,35.85],[-14.01,35.92],[-9.37,37.35],[-12.65,30.18],[75.81,47.53],[37.16,26.25],[43.26,28.54],[65.08,31.52],[69.35,34.68],[-29.71,26.16],[27,26.55],[22.06,26.5],[1.63,35.48],[78.91,26.33],[48.8,41.46],[50.35,36.8],[13.27,41.27],[11.38,37.98]].forEach(([x,z],i)=>put(L,'out','bush',x,z,[1.15,.9,1.3][i%3],i*1.7,[.62,.5,.7][i%3]));
+[[18,58.6,1.3],[15.6,60.6,1],[45.6,57.0,1.2],[31.4,66.8,1.1],[42.6,68.6,1.4],[44.2,69.6,1],[52.6,66.6,1.1],[-7.6,76.2,1.2],[20,70.6,1.2],[27,73.2,1.3],[48.6,72.6,1.2],[33.6,75.4,1.4],[35,76.4,1],[43,76.8,1.3],[13,77,1.2]].forEach(([x,z,s],i)=>put(V,'valley','bush',x,z,s,i*2.1,s*.52));
+put(V,'valley','palmB',31.0,56.6,1.62,.6,.5);put(V,'valley','palmA',44.6,55.9,1.75,2.1,.5);
+// ---- high lanterns, and the strings between them: [from, to] with how many small lanterns
+const POST={out:[[-22.6,-17.4],[-15.4,-17.4],[-23.4,33.5],[-16.6,33.5]],valley:[[31.2,58.7],[37.7,59.1],[43.4,58.7],[-8.2,76.0],[-1.0,76.0]]};
+for(const[x,z]of POST.out)put(L,'out','lantern',x,z,TALL,0,.32);for(const[x,z]of POST.valley){put(V,'valley','lantern',x,z,TALL,0,.32);V.lamps.push([x,z,TALL])}
+const line=(a,b,n)=>({a,b,n,at:t=>[a[0]+(b[0]-a[0])*t,5.25-.85*(1-(2*t-1)**2),a[1]+(b[1]-a[1])*t]});
+export const STRINGS=[line(POST.out[0],POST.out[1],4),line(POST.out[2],POST.out[3],4),line(POST.valley[0],POST.valley[1],4),line(POST.valley[1],POST.valley[2],4),line(POST.valley[3],POST.valley[4],4)];
+export const SMALL=STRINGS.flatMap(s=>Array.from({length:s.n},(_,i)=>s.at((i+.5)/s.n)));

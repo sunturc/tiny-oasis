@@ -1,0 +1,9 @@
+// Amar built from the Flow pictures: six parts sharing one picture
+import * as T from 'three';
+const raw=(s,A)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new A(u.buffer)};
+// one soft studio light that stays beside the camera, so the clay keeps its volume from every side. Costs almost nothing on a phone
+export const lit=m=>{m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvN=normalMatrix*normal;');
+ s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vN;').replace('#include <map_fragment>','#include <map_fragment>\nfloat li=smoothstep(-.35,.95,dot(normalize(vN),vec3(-.42,.70,.58)));diffuseColor.rgb*=mix(vec3(.68,.64,.70),vec3(1.08,1.07,1.05),li);')}};
+export async function flowAmar(v=''){const D=(await import(`./amar-flow${v}.js`)).default,t=await new T.TextureLoader().loadAsync(new URL(`amar-flow${v}.webp`,import.meta.url).href);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;const m=new T.MeshBasicMaterial({map:t});lit(m);const clay=new T.MeshStandardMaterial({color:'#d9d2cc',roughness:.9}),g=new T.Group();g.parts={};
+ for(const k in D){const d=D[k],q=new T.BufferGeometry();q.setAttribute('position',new T.BufferAttribute(raw(d.p,Int16Array),3));q.setAttribute('normal',new T.BufferAttribute(raw(d.n,Int8Array),3,true));q.setAttribute('uv',new T.BufferAttribute(raw(d.t,Uint16Array),2,true));q.setIndex(new T.BufferAttribute(raw(d.i,Uint16Array),1));const o=new T.Mesh(q,m);o.scale.setScalar(d.s);g.add(o);g.parts[k]=o}
+ g.clay=on=>{for(const k in g.parts)g.parts[k].material=on?clay:m};return g}

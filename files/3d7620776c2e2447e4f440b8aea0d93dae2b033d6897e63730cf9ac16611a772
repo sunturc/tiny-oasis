@@ -1,0 +1,11 @@
+// Which season is it? A small sign beside the day, and a title card on the first day of each season.
+import {SEASON} from './year-lines.js';
+export const ICON=['rose','palmfan','wheat','moonflower'];
+const SUB=['When everything flowers','When even the sand wants shade','The weeks of wheat and pomegranates','The cold, clear nights'];
+export function makeSeasonCard(q){const pill=document.createElement('em');pill.hidden=true;pill.innerHTML='<img alt="" width="34" height="34"><span><b></b><small></small></span>';document.querySelector('#clock').append(pill);let was='',quiet=0;
+ const ready=()=>q.D.step>=8&&!!q.season().S.s0;
+ function sign(){const on=ready(),y=q.year(),n=on?y.ss():0,d=on?y.sd():0,s=on+'|'+n+'|'+d;if(s==was)return;was=s;pill.hidden=!on;document.body.classList.toggle('seasons',on);if(!on)return;pill.querySelector('img').src=q.icon(ICON[n]);pill.querySelector('b').textContent=SEASON[n];pill.querySelector('small').textContent=`${d} of 14`;pill.title=`${SEASON[n]}, day ${d} of 14`}
+ function card(n){const e=document.createElement('div');e.id='season';e.className='s'+n;e.innerHTML=`<img alt="" src="${q.icon(ICON[n])}"><h2>${SEASON[n]}</h2><p>${SUB[n]}</p>`;document.body.append(e);setTimeout(()=>e.classList.add('bye'),4200);setTimeout(()=>e.remove(),5000)}
+ // once per season, as soon as nothing else is going on
+ function tick(dt){sign();if(!ready())return;const D=q.D,y=q.year(),k=Math.floor(Math.max(0,y.yd())/14);if(D.scard===k)return;if(y.sd()!=1){D.scard=k;return}if(q.busy()){quiet=0;return}if((quiet+=dt)<.6)return;quiet=0;D.scard=k;card(y.ss());q.save()}
+ return{tick,card}}

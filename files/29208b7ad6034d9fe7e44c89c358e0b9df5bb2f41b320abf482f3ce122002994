@@ -1,0 +1,56 @@
+// What Seren says and does while Amar is down in the cave.
+export const CALL=[
+ [['S','Amar! Are you all right down there?'],['A','I am magnificent! It is only a pity that nobody sees it!']],
+ [['S','Did you drink some water?'],['A','I am standing in a waterway, habibi! ...It is dry. So no!']],
+ [['S','I miss you!'],['A','Say it again! The echo keeps half of it!']],
+ [['S','What are you doing?'],['A','Hitting a rock. It looked at me like my brother does!']],
+ [['S','Be careful with your back!'],['A','You take care of my back in the evening!'],['S','...I will!']],
+ [['S','The cub is looking for you!'],['A','Tell him he is in charge! No. Tell him you are in charge!']]];
+export const CALLED=['(His voice makes even a hole in the ground sound rich.)','(He digs faster now. I can hear it.)'];
+export const SOLO={
+ book:['(The hero of this story is tall and boasts a lot. I cannot imagine why I like him.)','(I read the same page four times. It has a kiss in it.)','(I will read this one to him tonight. He falls asleep after two pages.)'],
+ throne:['By order of the throne: Amar comes home early.','(It is much too big for me. My feet do not reach the floor.)','Hm. So this is where he learned to look like that.'],
+ board:['(I play for both of us. Amar is losing. He would say he let me win.)','(I moved his piece. He will never notice. He will notice.)'],
+ fountain:['(He built me a fountain. I only said once that I like the sound of water.)','(One coin, one wish. The same wish as always.)'],
+ scope:['(I can see the whole desert. And no Amar. He is under it.)','(If I point it at the stairs, I will see him first.)'],
+ mirror:['(Is that a new freckle? He will find it before I do.)','(He says pink suits me. He says it every morning.)'],
+ jewels:['(He wants me to wear all of them at once. I would fall over.)','(This ring is his. It fits my thumb.)'],
+ oven:['(Warm bread. If he smells this down there, he will run.)'],
+ roses:['(The roses climb as slowly as I wake up.)','(There is a dent in his cushion. I am sitting in it.)'],
+ stars:['(The carpet is too wide for one.)','(I keep his side warm.)'],
+ view:['(All of this, and he looks at me instead.)','(The sun is still high. Many minutes until supper.)'],
+ camel:['(She looks at me as if I owe her three mint. I probably do.)','(I will come back with Amar. He talks to camels the way he talks to ministers.)'],
+ stones:['(Something drips under these stones. I will show him later.)','(They are too heavy for me. He will be so pleased.)'],
+ west:['(Nobody has touched this side for years. We should, one day.)'],
+ box:['(I am too short, and the ladder and I are not friends. He can reach it.)'],
+ ruin:['(So much sand. We will do this together, when he is home.)','(I can almost smell the bread already.)'],
+ ready:['(We have everything we need! As soon as he is home, we build.)'],
+ stall:['(The table is ready. But he is the loud one, and I am the one who counts.)'],
+ quiet:['(It is prettier with him in front of it.)','(Quiet. Too quiet. Nobody is boasting.)'],
+ lion:['(Pudding wants his belly rubbed. He is heavier than our bed.)','(He purrs so deeply that my teeth hum.)'],
+ tiger:['(Minister lets me touch one ear. It is an honour.)','(He is watching the stairs. He misses somebody too.)'],
+ wolf:['(Good Shadow. You walk with me until he is back.)','(He put his nose in my hand. It is cold and very polite.)'],
+ guestZ:['Zayan, your brother is digging. Yes, with his own hands. Yes, I also stare at it sometimes.','Drink something, Zayan. Amar will be back before you have finished complaining.'],
+ guestR:['He is below, Rashid. He will come up dusty and proud. Please tell him you noticed.','Would you like some tea? He is always happier when you stay a little longer.'],
+ cover:['(Tucked in, all of them. Now only Amar is missing.)','(Good night, little beds. The storm will not even see you.)'],
+ ducks:['(Little Sultan bows to me. Amar says he only does it for the bread.)','(One, two, three, four, five. All here.)'],
+ lake:['(I could swim to the island and back before he is home.)','(The water is so clear today. He would say it is because I am in it.)'],
+ boat:['(It is no fun without somebody who rows in the wrong direction.)'],
+ fruit:['(Sweet! I will hide the best one for him.)','(One for me, one for Amar. And one for the walk home.)'],
+ ice:['(Cold! I ate his half too. Nobody saw it.)'],
+ swing:['(Higher! ...I am glad nobody heard that.)','(He pushes better than the wind does.)'],
+ picnic:['(I set two cups without thinking.)','(The blanket still smells of his perfume. And of oranges.)'],
+ hay:['(It tickles. Modesty is trying to eat my seat.)','(Five more minutes. Nobody will find me here.)'],
+ bench:['(Sitting here is only half as nice without a shoulder.)'],
+ bath:['Ah... finally warm.','(So much room. I do not like it.)','(I will not tell him I had a bath without him. He will know. I smell like roses.)']};
+export const WEAVE={basket:[['S','Strong handles, wide shoulders. Just like him.','happy']],charm:[['S','A knot for every day I know him... no, that would be a rope.','shy'],['S','Seven knots. One for every kiss he owes me from today.','flustered']],sell:['Another one. My fingers are getting quick.','This one is a little crooked. So is the trader.','Someone will carry dates in this.']};
+export const GIFT={basket:[['S','I made you something. For the stones.','shy'],['A','You wove this? With your hands? I will carry it to every meeting of the empire.','lovestruck']],charm:[['S','Give me your wrist. There. So I am down there with you.','shy'],['A','I own four hundred rings, habibi. This is the first one I will never take off.','lovestruck']]};
+export const SURPRISE={start:['He will be hungry. He will say he is not.','A surprise. If he smells it early, I will say it was the cub.'],
+ give:[n=>[['S',`Wash your hands. I made ${n} for you.`,'shy'],['A','While I was gone? You were supposed to rest and be beautiful.','lovestruck'],['S','I did all three.','happy']],
+  n=>[['S',`There is ${n} under that plate. Do not look yet.`,'happy'],['A','I smelled it down between the stones. I dug faster.','lovestruck'],['S','You cannot smell it down there.','surprised'],['A','A sultan can.','teasing']],
+  n=>[['S',`You must be hungry. I made ${n}.`,'shy'],['A','Forty cooks have made this for me. I have forgotten all of them.','lovestruck'],['S','You say that every time.','flustered'],['A','And every time it is true.','lovestruck']]],
+ oops:[['S','I made you... something. Please be honest.','flustered'],['A','It is terrible. Give me all of it.','lovestruck'],['S','Amar, no!','surprised']]};
+export const DANCE={start:['(Nobody is watching. Good.)','(Left foot, breathe, and turn.)','(My feet still know everything.)'],end:['(Oh no. I need more practice.)','(Not bad. The scarf was late, not me.)','(That was good! He would have clapped.)','(Perfect. I hope the cub can keep a secret.)'],
+ told:[[['A','You are out of breath. What did you do all day?','teasing'],['S','Nothing. ...I danced a little.','shy'],['A','Without me watching? The cruelty. Tonight you dance again, slowly.','lovestruck']],
+  [['S','I practised today. The turn is better now.','happy'],['A','It was already perfect. I have paid for worse with a whole camel.','teasing'],['S','Which camel?','surprised'],['A','A very good one.','lovestruck']],
+  [['A','There are scarf marks in the sand. Very round ones.','teasing'],['S','That was the wind.','flustered'],['A','Then I am in love with the wind, habibi.','lovestruck']]]};

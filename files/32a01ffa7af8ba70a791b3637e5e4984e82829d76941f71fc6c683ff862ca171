@@ -1,0 +1,29 @@
+// Small helpers to build clay-like shapes (from Tiny Palace)
+import * as T from 'three';
+import {RoundedBoxGeometry as RB} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+const ramp=new T.DataTexture(new Uint8Array([176,214,255,255]),4,1,T.RedFormat);ramp.minFilter=ramp.magFilter=T.NearestFilter;ramp.needsUpdate=true;
+export const M=c=>new T.MeshToonMaterial({color:c,gradientMap:ramp});
+export const cloth=M('#fffaf4');cloth.emissive=new T.Color('#fff4ee');cloth.emissiveIntensity=.16;
+const gold=M('#eeb23c'),ivory=M('#fff3e2'),pink=M('#f79bb0'),rose=M('#e8607f'),teal=M('#1f9c8b'),wood=M('#b9673f'),leaf=M('#3f9e63');
+export const mats={gold,ivory,pink,rose,teal,black:M('#2b2630')};
+export const add=(p,g,m,x=0,y=0,z=0,f)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;f&&f(o);p.add(o);return o};
+export const sph=(r,a=18,b=12)=>new T.SphereGeometry(r,a,b),box=(w,h,d,r=.08)=>new RB(w,h,d,2,Math.min(r,w/2.01,h/2.01,d/2.01));
+export const V=(...a)=>new T.Vector3(...a);
+// tapered tube along a curve: hair locks, ears, horns, tails
+export function tube(pts,rad,m,{flat=1,cols,n=26,s=14,up}={}){const cv=new T.CatmullRomCurve3(pts),pos=[],col=[],idx=[],uv=[];const fr=cv.computeFrenetFrames(n);
+ for(let i=0;i<=n;i++){const t=i/n,p=cv.getPoint(t),r=Math.max(.001,rad(t));let N=fr.normals[i],B=fr.binormals[i];
+  if(up){const tg=fr.tangents[i];N=up.clone().sub(tg.clone().multiplyScalar(up.dot(tg))).normalize();B=tg.clone().cross(N)}
+  for(let j=0;j<=s;j++){const a=j/s*Math.PI*2,v=p.clone().addScaledVector(N,Math.cos(a)*r*flat).addScaledVector(B,Math.sin(a)*r);pos.push(v.x,v.y,v.z);uv.push(j/s,t*2);if(cols){const c=cols(t,a);col.push(c.r,c.g,c.b)}}}
+ for(let i=0;i<n;i++)for(let j=0;j<s;j++){const a=i*(s+1)+j,b=a+s+1;idx.push(a,a+1,b,b,a+1,b+1)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));if(cols)g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+ m=m.clone();if(cols){m.vertexColors=true;m.color.set('#fff')}m.side=T.DoubleSide;const o=new T.Mesh(g,m);o.castShadow=o.receiveShadow=true;return o}
+export const lathe=(g,p,m,a=0,b=Math.PI*2,fz=.86)=>add(g,new T.LatheGeometry(new T.SplineCurve(p.map(q=>new T.Vector2(...q))).getPoints(20),32,a,b),m,0,0,0,o=>{o.material=m.clone();o.material.side=T.DoubleSide;o.scale.z=fz});
+export const leg=(g,x,top,r,m,shoe)=>{add(g,new T.CylinderGeometry(r,r*.92,top,28),m,x,top/2+.04,0);add(g,sph(1),shoe,x,.075,.05,o=>o.scale.set(r*1.12,.085,r*1.5))};
+export const mitten=(g,sk,p,d,side,k=1)=>{const o=new T.Group();o.position.copy(p).addScaledVector(d,.09*k);o.quaternion.setFromUnitVectors(V(0,-1,0),d);o.scale.setScalar(k);g.add(o);add(o,sph(.135,14,9),sk,0,0,0,m=>m.scale.set(.86,1.08,.8));add(o,sph(.06,8,6),sk,side*.10,.02,.05,m=>m.scale.set(.8,1.3,.8));return o.position.clone().addScaledVector(d,.13*k)};
+export const limb=(g,pts,r0,r1,m,cuff,sk,side,k=1)=>{g.add(tube(pts,t=>r0+(r1-r0)*t,m,{n:16,s:14}));const e=pts[pts.length-1],d=new T.CatmullRomCurve3(pts).getTangent(1);const c=add(g,new T.TorusGeometry(r1*.98,.028,6,20),cuff,e.x,e.y,e.z);c.quaternion.setFromUnitVectors(V(0,0,1),d);add(g,sph(r0),m,...pts[0].toArray());return mitten(g,sk,e,d,side,k)};
+
+// join everything that never moves, one mesh per colour, so phones draw it quickly
+export function bake(root){root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),by=new Map(),gone=[];
+ const scan=o=>{for(const c of o.children){if(c.userData.keep)continue;if(c.isMesh){gone.push(c);const m=c.material,k=m.type+m.color.getHexString()+(m.userData.tag||'')+m.side+c.castShadow;const g=c.geometry.index?c.geometry.toNonIndexed():c.geometry.clone();for(const n of Object.keys(g.attributes))if(n!='position'&&n!='normal')g.deleteAttribute(n);g.applyMatrix4(c.matrixWorld).applyMatrix4(inv);if(!by.has(k))by.set(k,{m,g:[],c:c.castShadow});by.get(k).g.push(g)}scan(c)}};scan(root);
+ gone.forEach(o=>o.removeFromParent());for(const{m,g,c}of by.values()){const o=new T.Mesh(mergeGeometries(g),m);o.castShadow=o.receiveShadow=c;root.add(o)}return root}

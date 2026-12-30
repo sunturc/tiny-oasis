@@ -1,0 +1,7 @@
+// Amar's two brothers. The same family face, other clothes, other heads: Rashid the eldest (turban, short beard), Zayan the youngest (high tail, coral band).
+import * as T from 'three';import {makeClay} from './clay.js';import {geo,clayColor} from './pets.js';import D from './brothers-clay.js';
+export const LOOK={
+ rashid:{scale:1.05,c:['#7a1f35','#efe2cc'],brow:{calm:[13,2,-7],teasing:[[9,1,-5],[2,-8,-9]]}},
+ zayan:{scale:.89,c:['#12a39b','#ffe9c9'],brow:{calm:[-6,-6,0]}}};
+const bare=c=>{const h=c.parts.head,g=h.geometry.clone(),b=atob(D.bare),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);g.setIndex(new T.BufferAttribute(new Uint16Array(u.buffer),1));h.geometry=g};
+export function makeBrother(n,v=''){const c=makeClay('amar',LOOK[n]),m=new T.Mesh(geo(D[n+v]),clayColor());bare(c);m.castShadow=true;c.wearHead(m);c.name=n;return c}
