@@ -4,6 +4,8 @@ import {air,AIR} from './sky.js';
 import {ARMS as ARMS0,POSE,SIZE,lean} from './pose.js';
 import AMAR from './amar-clay.js';
 import SEREN from './seren-clay.js';
+import HAIRPICS from './hair-pics.js';
+import {makeHead,reach} from './headgear.js';
 const raw=(s,A)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new A(u.buffer)};
 const ARMS={...ARMS0,give:(X,Y)=>[[X,Y,0],[X+.17,Y-.12,.03],[X+.36,Y-.10,.07]],lead:(X,Y)=>[[X,Y,0],[X+.20,Y-.29,.05],[X+.36,Y-.58,.14]]};
 const K=.399,V=(x,y,z)=>new T.Vector3(x,y,z),P=(x,y,z)=>V(x*.01*K,(905-y)*.01*K,z*.01*K);   // the measured pictures, to body units
@@ -35,6 +37,10 @@ export const clothes=f=>cutOf(f);
 export const OUTFITS={
  A:{own:{n:'Ivory and black'},kaftan:{n:'Black kaftan',c:[null,'#2d2a35']},coat:{n:'Ivory coat',c:['#f3e3c6','#2d2a35']},...season('amar',['Garden cape','Sun vest','Wheat jacket','Star robe']),court:{n:'Court robe',f:'amar-b-court',p:160},moon:{n:'Midnight robe',f:'amar-b-moon',p:120},rider:{n:'Falcon vest',f:'amar-b-rider',p:90}},
  S:{own:{n:'Blossom'},rose:{n:'White and rose',c:['#ef86a6','#fff3ee']},lilac:{n:'Lilac',c:['#8a76cc','#dccff6']},mint:{n:'Rose and mint',c:['#3fae93','#ffb3c6']},...season('seren',['Petal tunic','Dancer\'s silk','Harvest robe','Snow coat']),court:{n:'Rose court robe',f:'seren-b-court',p:160},moon:{n:'Moonlight veil',f:'seren-b-moon',p:120},rider:{n:'Strawberry apron',f:'seren-b-pinny',p:90}}};
+// the hairstyles: id = the end of the file name (amar-long<id>.js), own = the hair they always had. The story uses t3 and b (day.js, g.hair)
+export const HAIR={A:{own:'Short',sw:'Swept back',sb:'Beaded braid',b:'Long and loose',t1:'Low ponytail',t2:'Half up',t3:'Over the shoulder'},S:{own:'Short',bu:'Two buns',b:'Long and loose',pt:'High ponytail',up:'Hairpin knot',br:'Flower braid'}};
+// small pictures of them: 0 = the face of the swap button, 1 = the tile in the wardrobe
+export const hairPic=(k,id,n=0)=>HAIRPICS[k][id||'own'][n];
 // clothes that only belong to the story: they are never in the wardrobe
 export const STORY=['tunic','travel','ruler','wed','plain','cloak'];
 const DYE={amar:`vec3 dye(vec3 c){float m=max(c.r,max(c.g,c.b)),s=(m-min(c.r,min(c.g,c.b)))/max(m,1e-4),l=dot(c,vec3(.3,.59,.11)),d=smoothstep(.085,.05,m),i=smoothstep(.70,.58,s)*smoothstep(.07,.12,m)*(1.-d);
@@ -94,23 +100,30 @@ export function makeClay(name='amar',look=null){const W=look?{...WHO[name],get t
   coat.geometry=geo(d.coat);lap=null;lift=f?LIFT[f]??.03:null;if(me.sitting){lap=lay();coat.geometry=lap.sit}legs.forEach((p,i)=>{const m=p.children[0];m.geometry.dispose();m.geometry=geo(d[i?'lr':'ll'],p.position)});arms.forEach((a,i)=>a.cut(d[i?'ar':'al']));return true}
  // the same curve as on the graphics card, for things held in a hand
  const bent0=p=>{const a=bow.bow.value.x,dx=bow.bow.value.y,dz=bow.bow.value.z,[y0,y1]=bow.bowY.value.toArray();if(Math.abs(a)<.002||p.y<y0)return p;const L=y1-y0,h=p.y-y0,t=Math.min(h,L),f=a*t/L,R=L/a,c=Math.cos(f),n=Math.sin(f),u=p.x*dx+p.z*dz,e=h-t,k=R*(1-c)+u*c+e*n-u;p.x+=dx*k;p.z+=dz*k;p.y=y0+R*n-u*n+e*c;return p};
+ // headgear (headgear.js), by id. The hair lies under it, so the head gets another shape while it is on; hair0 = the hair as it grows.
+ // It is off for a moment in bed, in the bath, in memories (bare) and when somebody comes too close to a wide brim (close, set by the game)
+ let hair0=head.geometry,ownHair=null,hat=null,hatK=0;const hatOn=()=>!!me.hat&&!me.inBed&&!me.bared&&!me.close;
+ const unhat=()=>{if(!hat)return;head.geometry=hair0;hat.group.removeFromParent();hat.group.traverse(o=>o.geometry?.dispose());hat.hair?.dispose();hat=null};
+ const hatShow=(fast,dt=0)=>{const on=hatOn();if(!on&&!hat)return;if(!hat){hat=makeHead(me.hat,hair0,me.long?ownHair??=geo(DATA.head,pv):hair0);tilt.add(hat.group);hatK=fast?1:.05}hatK=fast?+on:Math.max(0,Math.min(1,hatK+(on?dt:-dt)*6));const e=hatK*(2-hatK);hat.group.visible=hatK>0;hat.group.scale.setScalar(Math.max(.01,e));hat.group.position.y=(1-e)*.7;const h=hatK>0&&hat.hair||hair0;if(head.geometry!=h&&(hat.hair==head.geometry||head.geometry==hair0))head.geometry=h};
  const me={name,root,S,clay:true,mood:'calm',pose:'',yaw:.75,wantYaw:.75,tilt:0,wantTilt:0,walking:false,run:false,r:0,jog:false,step:0,rate:10,away:false,look:0,hop:0,sitting:false,seat:0,act:null,now:[0,0,0,0,0,0,0,0],blinkAt:2+Math.random()*3,phase:Math.random()*6,head:{material:{uniforms:{face:fmat.userData.face,hair:{get value(){return W.tex?.skin}}}}},parts:{coat,head,arms,legs,brows},
   setPose(p,fast){if(me.pose==p)return;me.pose=p;POSE[p].forEach((k,i)=>{arms[i].to(k);if(fast)arms[i].now()})},
   hold(t,at){prop.visible=!!t;if(t){prop.material.map=t;prop.material.needsUpdate=true;prop.scale.setScalar(.62);if(fixed=!!at)prop.position.set(...at)}if(held){held.removeFromParent();held=null}},
   // a shape instead of a picture
   holdShape(m){me.hold(null);if(m){held=m;g.add(m)}},off:[0,0],
-  // longer hair (after the years apart): another head with its own picture; null = the short hair
- async grow(id){if(me.long==id)return;me.long=id;const f=id&&`${name}-long${id}`,[d,t]=id?await(LONG[f]??=Promise.all([import(`./${f}.js`),load(`./${f}.webp`)]).then(([m,t])=>[m.default,t]).catch(e=>{delete LONG[f];throw e})):[DATA,null];if(me.long!=id)return;fmat.userData.cut=!!t;fmat.map=t||W.tex?.skin;fmat.needsUpdate=true;head.geometry.dispose();head.geometry=geo(d.head,pv)},
+  // another hairstyle: a head with its own picture (id from HAIR); null = the short hair
+ async grow(id){if(me.long==id)return;me.long=id;const f=id&&`${name}-long${id}`,[d,t]=id?await(LONG[f]??=import(`./${f}.js`).then(async m=>[m.default,await load(m.default.pic)]).catch(e=>{delete LONG[f];throw e})):[DATA,null];if(me.long!=id)return;fmat.userData.cut=!!t;fmat.map=t||W.tex?.skin;fmat.needsUpdate=true;unhat();head.geometry.dispose();hair0=head.geometry=geo(d.head,pv);hatShow(true)},
+  // null = nothing on the head
+  wearHat(id){id=id||null;if(me.hat==id)return;unhat();me.hat=id;hatShow(true)},get brim(){const b=hatK>.3&&me.hat&&reach(me.hat);return b&&b[2]>.5?b:null},
  async dress(id){if(!OUTFITS[name=='amar'?'A':'S']||GHOST[name])return;const o=OUTFITS[name=='amar'?'A':'S'][id]||(STORY.includes(id)?{f:name+'-'+id}:{});if(!await cut(o.f))return;const c=o.c||[];for(let i=0;i<4;i++){const q=dy.value[i];if(c[i]){const k=new T.Color(c[i]);q.set(k.r,k.g,k.b,1)}else q.w=0}},
   wearHead(o){tilt.add(o)},
   arms,tipOf(i,v){const n=v.clone();return arms[i].m.localToWorld(bent0(n))},
-  wear(){},bed(on){body.visible=!on;me.inBed=on},
+  wear(){},bed(on){body.visible=!on;me.inBed=on;hatShow(true)},
   sit(on){if(!!on==me.sitting)return;me.sitting=!!on;lap??=lay();coat.geometry=on?lap.sit:lap.up;if(!on)legs.forEach(l=>l.rotation.x=0)},
-  bare(on){for(const o of[me.crown,me.flower])if(o)o.visible=!on},
+  bare(on){me.bared=!!on;hatShow(true);for(const o of[me.crown,me.flower])if(o)o.visible=!on},
   wearCrown(o){me.crown=o;o.position.set(0,CROWN[name][0],CROWN[name][1]);o.rotation.x=CROWN[name][2];o.scale.setScalar(CROWN[name][3]);tilt.add(o)},
   wearFlower(o){if(me.flower)me.flower.removeFromParent();me.flower=o;if(o){o.position.set(.62,.42,.52);o.quaternion.setFromUnitVectors(up,V(.62,.22,.75).normalize());o.scale.setScalar(1.45);tilt.add(o)}},
   headPos(v,up=0){hg.updateWorldMatrix(true,false);return hg.localToWorld(v.set(0,up/S.scale,0))},
-  update(dt,t,camQ){me.yaw+=((me.wantYaw-me.yaw+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*9);lean(g.quaternion,camQ,me.yaw);
+  update(dt,t,camQ){if(me.hat)hatShow(false,dt);me.yaw+=((me.wantYaw-me.yaw+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*9);lean(g.quaternion,camQ,me.yaw);
    // running: the body leans into it, longer steps, bent elbows that pump, and a moment in the air between two steps
    me.r+=((me.run&&me.walking&&!me.sitting?1:0)-me.r)*Math.min(1,dt*8);if(me.r<.004)me.r=0;const R=me.r;{const j=R>.35;if(me.jog&&me.pose!='rest')me.jog=false;if(j!=me.jog&&me.pose=='rest'){me.jog=j;arms.forEach(a=>a.to(j?'jog':'rest'))}}
    // leaning far out over the feet, towards a side of the world: [x,z], plus a lift and a step of the legs

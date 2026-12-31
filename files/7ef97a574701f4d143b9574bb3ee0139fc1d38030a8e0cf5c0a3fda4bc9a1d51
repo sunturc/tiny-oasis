@@ -1,6 +1,0 @@
-// A set of clay pieces made in Blender: <name>-clay.js holds the shapes, <name>.webp the painted light.
-import * as T from 'three';
-const url=n=>new URL(n,import.meta.url).href,raw=(s,A)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new A(u.buffer)},done={};
-// geos: name to shape. items: name to {geo,mat,out}, mat for indoors and out for under the sky (it follows the hour)
-export function loadKit(name,W){return done[name]??=Promise.all([import(`./${name}-clay.js`),new T.TextureLoader().loadAsync(url(name=='kit'?'kit-clay.webp':`${name}.webp`))]).then(([m,map])=>{map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;const mat=new T.MeshBasicMaterial({map}),out=W.clay();out.map=map;out.needsUpdate=true;const geos={},items={};
- for(const n in m.default){const d=m.default[n],p=raw(d.p,Uint16Array),f=new Float32Array(p.length),o=new T.BufferGeometry();for(let i=0;i<p.length;i++)f[i]=p[i]*d.s+d.o[i%3];o.setAttribute('position',new T.BufferAttribute(f,3));o.setAttribute('uv',new T.BufferAttribute(raw(d.t,Uint16Array),2,true));o.setAttribute('normal',new T.BufferAttribute(new Float32Array(p.length),3));o.setIndex(new T.BufferAttribute(raw(d.i,d.n<65536?Uint16Array:Uint32Array),1));o.computeVertexNormals();o.computeBoundingSphere();geos[n]=o;items[n]={geo:o,mat,out}}return{map,mat,out,geos,items}})}
