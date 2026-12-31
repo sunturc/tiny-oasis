@@ -1,2 +1,0 @@
-// length of each loop in m-<name>.mp3 (env/sfx/music.py). Songs made in Suno by the maker
-export default {"day": 144.61401360544218, "afternoon": 115.21600907029479, "evening": 125.74002267573697, "night": 139.9530158730159, "rain": 181.67700680272108, "market": 133.57102040816326, "sun": 49.93, "harvest": 93.84, "star": 40.85498866213152, "palace": 109.09, "romance": 104.35498866213152, "cave": 124.61501133786848};
