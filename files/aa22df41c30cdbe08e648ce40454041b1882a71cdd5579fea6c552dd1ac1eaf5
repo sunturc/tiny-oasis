@@ -1,0 +1,134 @@
+// clay figures that move: arms bend along a curve, legs swing, brows and painted faces change with the mood
+import * as T from 'three';
+import {air,AIR} from './sky.js';
+import {ARMS as ARMS0,POSE,SIZE,lean} from './pose.js';
+import AMAR from './amar-clay.js';
+import SEREN from './seren-clay.js';
+import HAIRPICS from './hair-pics.js';
+const raw=(s,A)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new A(u.buffer)};
+const ARMS={...ARMS0,give:(X,Y)=>[[X,Y,0],[X+.17,Y-.12,.03],[X+.36,Y-.10,.07]],lead:(X,Y)=>[[X,Y,0],[X+.20,Y-.29,.05],[X+.36,Y-.58,.14]]};
+const K=.399,V=(x,y,z)=>new T.Vector3(x,y,z),P=(x,y,z)=>V(x*.01*K,(905-y)*.01*K,z*.01*K);   // the measured pictures, to body units
+// how far each brow goes down at its inner end, middle and outer end: [his right, his left]. rest = where his own arm runs, on the measured pictures
+const WHO={
+ amar:{data:AMAR,moods:['calm','blink','lookL','lookR','teasing','lovestruck','laughing','sleepy','worried','surprised','fond','content','proud','stern','angry','jealous','flustered','sad','teary','weary'],alias:{happy:'laughing',shy:'flustered',pouting:'jealous',embarrassed:'flustered',determined:'stern',hurt:'sad',lonely:'sad',crying:'teary'},
+  brow:{teasing:[[4,2,0],[-4,-16,-10]],lovestruck:[-6,-6,2],laughing:[-4,-8,0],sleepy:[-2,2,6],worried:[-24,-4,20],surprised:[-14,-22,-14],fond:[-7,-7,3],content:[-8,-6,4],proud:[[2,-8,-8],[-6,-18,-12]],stern:[15,5,-3],angry:[27,9,-10],jealous:[[13,6,2],[4,-10,-6]],flustered:[-14,-10,3],sad:[-24,-5,16],teary:[-26,-6,16],weary:[-7,1,9]},
+  S:{head:2.35,scale:1.46*SIZE,X:.367,Y:1.57,k:1,hip:.95,tall:3.0,leg:.34},rest:p=>p},
+ seren:{data:SEREN,moods:['calm','blink','lookL','lookR','shy','happy','sleepy','pouting','flustered','surprised','sad','lovestruck','laughing','teasing','proud','embarrassed','worried','lonely','teary','crying','hurt','determined'],alias:{fond:'lovestruck',content:'proud',jealous:'pouting',angry:'hurt',stern:'determined',weary:'lonely'},
+  brow:{shy:[-14,-4,6],happy:[-6,-8,0],sleepy:[-2,2,6],pouting:[20,4,-4],flustered:[-16,-12,2],surprised:[-18,-16,-6],sad:[-22,-4,12],lovestruck:[-12,-8,3],laughing:[-10,-14,-4],teasing:[[-8,-10,0],[2,-4,2]],proud:[-4,-12,-6],embarrassed:[-16,2,10],worried:[-23,-5,12],lonely:[-19,-3,11],teary:[-25,-6,13],crying:[-26,-3,14],hurt:[15,5,-1],determined:[17,3,-6]},
+  S:{head:1.99,scale:1.292*SIZE,X:.367*.8,Y:1.256,k:.8,hip:.76,tall:2.55,leg:.42},rest:([x,y,z])=>[x*.8,905+(y-905)*.8,z*.8]}};
+// bowing: from the hips to the shoulders the body follows a soft curve, everything above goes along. bow = [how far, direction x, direction z, hips, shoulders]
+// the couple that lived here long before: their own heads and clothes, loaded only when the story needs them (loadGhosts)
+WHO.zenon={...WHO.amar,data:null,rows:4,alias:{happy:'laughing',shy:'lovestruck',flustered:'lovestruck',fond:'lovestruck',content:'calm',proud:'teasing',stern:'calm',teary:'sad',weary:'sleepy'},lift:.03,moods:['calm','blink','lookL','lookR','teasing','lovestruck','laughing','sleepy','worried','surprised','sad','hollow'],brow:{...WHO.amar.brow,calm:[-5,-2,3],sad:[-26,-4,20],hollow:[-24,-6,16]}};
+WHO.archi={...WHO.seren,data:null,lift:.03,rows:4,alias:{laughing:'happy',lovestruck:'shy',teasing:'happy',worried:'sad',fond:'shy',content:'calm',proud:'calm',embarrassed:'flustered',teary:'sad',crying:'sad',lonely:'sad',hurt:'sad',determined:'calm',stern:'calm'},moods:['calm','blink','lookL','lookR','shy','happy','sleepy','pouting','flustered','surprised','sad','hollow'],brow:{calm:[18,3,-8],blink:[14,3,-6],lookL:[18,3,-8],lookR:[18,3,-8],shy:[12,2,-2],happy:[0,-4,0],pouting:[26,6,-8],flustered:[-10,-8,2],surprised:[-18,-16,-6],sad:[-20,-4,12],hollow:[-16,-8,8]}};
+const BOW=`uniform vec3 bow;uniform vec2 bowY;vec3 bent(vec3 p,inout vec3 n){float a=bow.x;if(abs(a)<.002||p.y<bowY.x)return p;vec3 d=vec3(bow.y,0.,bow.z);float L=bowY.y-bowY.x,h=p.y-bowY.x,t=min(h,L),f=a*t/L,R=L/a,c=cos(f),s=sin(f),u=dot(p,d),e=h-t,m=dot(n,d),y=n.y;n+=d*(m*c+y*s-m)+vec3(0.,y*c-m*s-y,0.);return p-d*u+d*(R*(1.-c)+u*c+e*s)+vec3(0.,bowY.x+R*s-u*s+e*c-p.y,0.);}`;
+const bowed=(s,b)=>{Object.assign(s.uniforms,b);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+BOW)};
+const mats=[],load=u=>new T.TextureLoader().loadAsync(new URL(u,import.meta.url).href).then(t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t});
+const paintOf=async k=>{const[skin,face]=await Promise.all([load(`./${k}-clay.webp`),load(`./${k}-moods.webp`)]);WHO[k].tex={skin,face};for(const m of mats)if(m.userData.who==k){if(!m.userData.cut)m.map=skin;m.userData.face.value=face;m.needsUpdate=true}};
+export const clayReady=Promise.all(['amar','seren'].map(paintOf));
+let ghosts=null;export const loadGhosts=()=>ghosts??=Promise.all([import('./zenon-clay.js').then(m=>WHO.zenon.data=m.default),import('./archi-clay.js').then(m=>WHO.archi.data=m.default),paintOf('zenon'),paintOf('archi')]).catch(e=>{ghosts=null;throw e});
+const LONG={},CUT={},cutOf=f=>CUT[f]??=Promise.all([import(`./wear-${f}.js`),load(`./wear-${f}.webp`)]).then(([m,t])=>[m.default,t]).catch(e=>{delete CUT[f];throw e});
+// one soft studio light that stays beside the camera; the face of the moment is laid over the skin
+// the other clothes: the same cut in other cloth. Black and ivory change for Amar; berry, pink, white and gold for Seren
+const CROWN={amar:[.80,-.06,-.16,1.22],seren:[.80,-.06,-.16,1.22]};
+// the season clothes have a cut of their own: f = wear-<f>.js and .webp, loaded when somebody puts them on. m, b = what Seren needs to make one, from the materials and the basket
+const COST=[[{fibre:12,copper:4},{rose:6}],[{fibre:16,copper:8,gem:1}],[{fibre:16,copper:8},{wheat:6}],[{fibre:20,copper:10,gem:3}]],season=(who,names)=>Object.fromEntries(['blossom','sun','harvest','star'].map((id,i)=>[id,{n:names[i],s:i,f:who+'-'+id,m:COST[i][0],b:COST[i][1]}]));
+export const clothes=f=>cutOf(f);
+export const OUTFITS={
+ A:{own:{n:'Ivory and black'},kaftan:{n:'Black kaftan',c:[null,'#2d2a35']},coat:{n:'Ivory coat',c:['#f3e3c6','#2d2a35']},...season('amar',['Garden cape','Sun vest','Wheat jacket','Star robe']),court:{n:'Court robe',f:'amar-b-court',p:160},moon:{n:'Midnight robe',f:'amar-b-moon',p:120},rider:{n:'Falcon vest',f:'amar-b-rider',p:90}},
+ S:{own:{n:'Blossom'},rose:{n:'White and rose',c:['#ef86a6','#fff3ee']},lilac:{n:'Lilac',c:['#8a76cc','#dccff6']},mint:{n:'Rose and mint',c:['#3fae93','#ffb3c6']},...season('seren',['Petal tunic','Dancer\'s silk','Harvest robe','Snow coat']),court:{n:'Rose court robe',f:'seren-b-court',p:160},moon:{n:'Moonlight veil',f:'seren-b-moon',p:120},rider:{n:'Strawberry apron',f:'seren-b-pinny',p:90}}};
+// the hairstyles: id = the end of the file name (amar-long<id>.js), own = the hair they always had. The story uses t3 and b (day.js, g.hair)
+export const HAIR={A:{own:'Short',sw:'Swept back',sb:'Beaded braid',b:'Long and loose',t1:'Low ponytail',t2:'Half up',t3:'Over the shoulder'},S:{own:'Short',bu:'Two buns',b:'Long and loose',pt:'High ponytail',up:'Hairpin knot',br:'Flower braid'}};
+// small pictures of them: 0 = the face of the swap button, 1 = the tile in the wardrobe
+export const hairPic=(k,id,n=0)=>HAIRPICS[k][id||'own'][n];
+// clothes that only belong to the story: they are never in the wardrobe
+export const STORY=['tunic','travel','ruler','wed','plain','cloak'];
+const DYE={amar:`vec3 dye(vec3 c){float m=max(c.r,max(c.g,c.b)),s=(m-min(c.r,min(c.g,c.b)))/max(m,1e-4),l=dot(c,vec3(.3,.59,.11)),d=smoothstep(.085,.05,m),i=smoothstep(.70,.58,s)*smoothstep(.07,.12,m)*(1.-d);
+  c=mix(c,dy[0].rgb*clamp(.45+l*22.,.5,1.12),d*dy[0].a);return mix(c,dy[1].rgb*clamp(.35+l*1.25,.4,1.25),i*dy[1].a);}`,
+ seren:`vec3 dye(vec3 c){float m=max(c.r,max(c.g,c.b)),n=min(c.r,min(c.g,c.b)),s=(m-n)/max(m,1e-4),l=dot(c,vec3(.3,.59,.11)),p=smoothstep(.0,.012,c.b-c.g),b=p*smoothstep(.80,.88,s),k=p*(1.-smoothstep(.80,.88,s))*smoothstep(.22,.34,s),g=smoothstep(.0,.02,c.g-c.b)*smoothstep(.80,.9,s);vec3 o=c;
+  o=mix(o,dy[0].rgb*clamp(.45+m*1.5,.5,1.2),b*dy[0].a);o=mix(o,dy[1].rgb*clamp(.4+m*.75,.5,1.1),k*dy[1].a);return mix(o,dy[3].rgb*clamp(.4+m*.95,.45,1.15),g*dy[3].a);}`};
+export const GHOST={zenon:{k:{value:0},f:{value:1},c:{value:new T.Color('#8dffc4')}},archi:{k:{value:0},f:{value:1},c:{value:new T.Color('#b99bff')}}};
+DYE.zenon=DYE.amar;DYE.archi=DYE.seren;
+function clayMat(who,face,dy,b){const tex=WHO[who].tex||{},m=new T.MeshBasicMaterial({map:tex.skin||null});m.userData={who,face:{value:tex.face||null},tile:{value:new T.Vector2()}};mats.push(m);const gh=GHOST[who];if(gh){m.transparent=true}
+ m.onBeforeCompile=s=>{s.uniforms.face=m.userData.face;s.uniforms.tile=m.userData.tile;Object.assign(s.uniforms,air);if(dy)s.uniforms.dy=dy;if(gh){s.uniforms.gk=gh.k;s.uniforms.gf=gh.f;s.uniforms.gc=gh.c}if(b)bowed(s,b);
+  s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>\nvarying vec3 vN,vW;${face?'attribute vec2 fuv;varying vec3 vF;':''}`).replace('#include <begin_vertex>',`#include <begin_vertex>\nvec3 bn=normal;${b?'transformed=bent(transformed,bn);':''}vN=normalMatrix*bn;vW=(modelMatrix*vec4(transformed,1.)).xyz;${face?'vF=vec3(fuv.x*440.,(1.-fuv.y)*440.,normal.z*step(.001,fuv.x+fuv.y));':''}`);
+  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vN,vW;${face?'varying vec3 vF;uniform sampler2D face;uniform vec2 tile;':''}${dy?`uniform vec4 dy[4];${DYE[who]}`:''}`+(gh?'uniform float gk,gf;uniform vec3 gc;':'')+AIR).replace('#include <map_fragment>',`#include <map_fragment>
+${dy?'diffuseColor.rgb=dye(diffuseColor.rgb);':''}${face?`vec2 q=(vF.xy-vec2(98.,196.))/vec2(256.,160.);vec4 f=texture2D(face,vec2((tile.x+clamp(q.x,.004,.996))/3.,1.-(tile.y+clamp(q.y,.004,.996))/${WHO[who].rows||8}.));float on=f.a*step(.02,vF.z)*step(0.,q.x)*step(q.x,1.)*step(0.,q.y)*step(q.y,1.);diffuseColor.rgb=mix(diffuseColor.rgb,f.rgb*mix(1.,min(1.,diffuseColor.r/.36),.25),on);`:''}
+float li=smoothstep(-.35,.95,dot(normalize(vN),vec3(-.42,.70,.58)));diffuseColor.rgb*=mix(vec3(.68,.64,.70),vec3(1.08,1.07,1.05),li);diffuseColor.rgb=air(diffuseColor.rgb,vW,1.);${gh?`if(gk>0.){float rim=pow(1.-abs(normalize(vN).z),2.2),lu=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 own=diffuseColor.rgb;own=mix(own,gc*(lu*1.25+.10),.42${face?'*(1.-.9*on)':''});own+=gc*rim*.6;float ft=smoothstep(.05,1.5,vW.y);diffuseColor.rgb=mix(diffuseColor.rgb,own,gk);diffuseColor.a=mix(1.,ft*(.93+.07*rim),gk);}diffuseColor.a*=gf;`:''}`)};m.customProgramCacheKey=()=>'clay'+!!face+(WHO[who].rows||8)+(dy?who:'')+!!b+!!gh;return m}
+function geo(d,off){const g=new T.BufferGeometry(),p=Float32Array.from(raw(d.p,Int16Array),v=>v*d.s*K);if(off)for(let i=0;i<p.length;i+=3){p[i]-=off.x;p[i+1]-=off.y;p[i+2]-=off.z}
+ g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(Float32Array.from(raw(d.n,Int8Array),v=>v/127),3));g.setAttribute('uv',new T.BufferAttribute(raw(d.t,Uint16Array),2,true));if(d.f)g.setAttribute('fuv',new T.BufferAttribute(raw(d.f,Uint16Array),2,true));g.setIndex(new T.BufferAttribute(raw(d.i,Uint16Array),1));return g}
+// ---- an arm: the measured sleeve and hand follow a curve of any shape without changing length
+const SWING=.62,LX=new T.Vector3(1,0,0),N=26;function rest(q,W){const d=V(q*.496,.868,0),h=V(q*.37,.926,.056),a=[[92,512,-8],[112,530,-9],[137,563,-10],[160,600,-10],[168,614,-10]].map(W.rest).map(p=>V(q*p[0],p[1],p[2])),e=a[4],k=W.S.k;a.push(e.clone().addScaledVector(d,24*k),e.clone().addScaledVector(d,24*k).addScaledVector(h,30*k),e.clone().addScaledVector(d,24*k).addScaledVector(h,58*k));return new T.CatmullRomCurve3(a.map(p=>P(p.x,p.y,p.z))).getSpacedPoints(N)}
+const dirs=p=>p.map((v,i)=>p[Math.min(N,i+1)].clone().sub(p[Math.max(0,i-1)]).normalize());
+function makeArm(W,d,q,mat){let g,p0,n0,n,at;const S=W.S,m=new T.Mesh(new T.BufferGeometry(),mat),R=rest(q,W),RT=dirs(R),L=R[0].distanceTo(R[1]),v=V(),e=V();m.frustumCulled=false;
+ const cut=d=>{m.geometry.dispose();g=m.geometry=geo(d);p0=g.attributes.position.array.slice();n0=g.attributes.normal.array.slice();n=p0.length/3;at=new Float32Array(n);for(let i=0;i<n;i++){v.fromArray(p0,i*3);let b=1e9;for(let j=0;j<N;j++){e.copy(R[j+1]).sub(R[j]);const t=Math.max(0,Math.min(1,e.dot(v.clone().sub(R[j]))/e.lengthSq())),D=v.distanceTo(e.multiplyScalar(t).add(R[j]));if(D<b){b=D;at[i]=j+t}}}};cut(d);
+ const C={};function curve(kind){if(C[kind])return C[kind];if(kind=='rest')return C.rest={o:R[0].clone(),t:RT};const c=new T.CatmullRomCurve3(ARMS[kind](S.X,S.Y,S.k).map(a=>V(q*a[0],a[1],a[2]))),len=c.getLength(),t=[];for(let i=0;i<=N;i++)t.push(c.getTangentAt(Math.min(1,i*L/len)));return C[kind]={o:c.getPoint(0),t}}
+ const T0=RT.map(a=>a.clone()),o=R[0].clone(),Q=RT.map(()=>new T.Quaternion()),X=RT.map(()=>V()),r=new T.Quaternion(),w=V(),w2=V();let goal=curve('rest'),left=0,sw=0;const T1=RT.map(()=>V());
+ // walking: the arm swings from the shoulder, and the elbow bends a little more on the way forward
+ const swing=()=>T0.forEach((t,i)=>{const u=i/N;T1[i].copy(t).applyAxisAngle(LX,sw*(.75+.25*u)+Math.min(0,sw)*.9*u*u*(3-2*u))});
+ function bend(){swing();X[0].copy(o);for(let i=1;i<=N;i++)X[i].copy(X[i-1]).addScaledVector(w.copy(T1[i-1]).add(T1[i]).normalize(),L);
+  Q[0].setFromUnitVectors(RT[0],T1[0]);for(let i=1;i<=N;i++){Q[i].copy(Q[i-1]).multiply(r.setFromUnitVectors(RT[i],RT[i-1]));Q[i].premultiply(r.setFromUnitVectors(w.copy(RT[i]).applyQuaternion(Q[i]),T1[i]))}
+  const p=g.attributes.position.array,nn=g.attributes.normal.array;for(let i=0;i<n;i++){const j=Math.min(N-1,at[i]|0),f=at[i]-j;v.fromArray(p0,i*3);w.copy(v).sub(R[j]).applyQuaternion(Q[j]).add(X[j]);w2.copy(v).sub(R[j+1]).applyQuaternion(Q[j+1]).add(X[j+1]);w.lerp(w2,f).toArray(p,i*3);w.fromArray(n0,i*3).applyQuaternion(Q[f>.5?j+1:j]).toArray(nn,i*3)}
+  g.attributes.position.needsUpdate=g.attributes.normal.needsUpdate=true}
+ return{m,cut(d){cut(d);bend()},to(kind){goal=curve(kind);left=.45},tip:v=>v.copy(X[N]),
+  // an arm that dances: new points every frame, no fixed pose
+  live(pts){const c=new T.CatmullRomCurve3(pts.map(a=>V(q*a[0],a[1],a[2]))),len=c.getLength();o.copy(pts[0].isVector3?pts[0]:c.getPoint(0));T0.forEach((t,i)=>t.copy(c.getTangentAt(Math.min(1,i*L/len))));goal={o:o.clone(),t:T0.map(t=>t.clone())};left=0;sw=0;bend()},now(){o.copy(goal.o);T0.forEach((t,i)=>t.copy(goal.t[i]));left=0;bend()},update(dt,want=0){const s0=sw;sw+=((goal==C.rest||goal==C.jog?want:0)-sw)*Math.min(1,dt*14);if(Math.abs(sw)<.002&&!want)sw=0;if(left<=0){if(sw!=s0)bend();return}left-=dt;const e=left<=0?1:Math.min(1,dt*11);o.lerp(goal.o,e);T0.forEach((t,i)=>{t.lerp(goal.t[i],e);if(t.lengthSq()<1e-4)t.set(0,-1,.1);t.normalize()});bend()}}}
+const fw=new T.Vector3(),up=new T.Vector3(0,1,0),qy=new T.Quaternion(),ax=new T.Vector3(),hp=new T.Vector3(),hq=new T.Vector3();
+// look: a relative with the same face: {scale, c: colours of the cloth, brow: his resting brows}
+export function makeClay(name='amar',look=null){const W=look?{...WHO[name],get tex(){return WHO[name].tex},brow:{...WHO[name].brow,...look.brow},S:{...WHO[name].S,scale:WHO[name].S.scale*look.scale}}:WHO[name],{data:DATA,S,moods:MOODS,alias:ALIAS,brow:BROW}=W,root=new T.Group(),g=new T.Group(),body=new T.Group();root.add(g);g.add(body);g.scale.setScalar(S.scale);const dy={value:[0,1,2,3].map(()=>new T.Vector4(0,0,0,0))},bow={bow:{value:V(0,0,1)},bowY:{value:new T.Vector2(S.hip*.78,S.Y)}},mat=clayMat(name,false,dy,bow),browM=clayMat(name,false),fmat=clayMat(name,true);
+ const coat=new T.Mesh(geo(DATA.coat),mat);body.add(coat);
+ const legs=['ll','lr'].map(k=>{const p=new T.Group();p.position.set(0,S.hip,0);p.add(new T.Mesh(geo(DATA[k],p.position),mat));body.add(p);return p});
+ const arms=[makeArm(W,DATA.al,-1,mat),makeArm(W,DATA.ar,1,mat)];arms.forEach(a=>body.add(a.m));
+ const hg=new T.Group(),turn=new T.Group(),tilt=new T.Group();hg.position.y=S.head;g.add(hg);hg.add(turn);turn.add(tilt);const pv=V(0,S.head,0),head=new T.Mesh(geo(DATA.head,pv),fmat);tilt.add(head);
+ const brows=['bl','br'].map((k,i)=>{const m=new T.Mesh(geo(DATA[k],pv),browM);tilt.add(m);const p=m.geometry.attributes.position,y0=Float32Array.from({length:p.count},(_,j)=>p.getY(j));let a=1e9,b=0;for(let j=0;j<p.count;j++){const x=Math.abs(p.getX(j));a=Math.min(a,x);b=Math.max(b,x)}const t=Float32Array.from({length:p.count},(_,j)=>(Math.abs(p.getX(j))-a)/(b-a)),now=[0,0,0];
+  return{set(w,e){let d=0;for(let j=0;j<3;j++){const c=(w[j]-now[j])*e;now[j]+=c;d+=Math.abs(c)}if(d<.02)return;for(let j=0;j<p.count;j++){const u=t[j];p.setY(j,y0[j]-((1-u)*(1-u)*now[0]+2*u*(1-u)*now[1]+u*u*now[2])*.56*.0117*K)}p.needsUpdate=true}}});
+ g.traverse(o=>{if(o.isMesh)o.castShadow=true});
+ const dark=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});dark.onBeforeCompile=s=>{bowed(s,bow);s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec3 bn=vec3(0.);transformed=bent(transformed,bn);')};for(const m of[coat,...arms.map(a=>a.m)])m.customDepthMaterial=dark;
+ const prop=new T.Sprite(new T.SpriteMaterial({transparent:true,depthWrite:false}));prop.visible=false;prop.renderOrder=5;g.add(prop);let held=null,fixed=false;
+ // sitting: the cloth below the hips is laid over the legs
+ const LIFT={'seren-sun':.17,'amar-sun':0};let lift=null;function lay2(a){const c=a.clone(),q=c.attributes.position,n=c.attributes.normal,p=V(),u=V(),w=V(),k=S.k,[SX,SW]=/star/.test(worn)?[.25,0]:[.62,.16]/* a thick hem of fur folds less */,ss=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+  const go=o=>{const d=H0-o.y;if(d<=0)return o;const f=ss((o.z/k+.16)/.30),e=Math.min(1,d/(.45*k)),x=o.x/k,y1=H0+lift*Math.min(1,d/.14)-d*.20-SX*k*x*x*Math.min(1,d/.2),y0=H0-.28*k*(1-Math.exp(-d/.22))-.05*d,z1=o.z*(1-.55*e)+d*.92,z0=o.z*(1-.12*e);return o.set(o.x*(1-SW*e*f),y0+(y1-y0)*f,z0+(z1-z0)*f)};
+  // the frame of the cloth at a point: where it goes, and which way its three directions point afterwards
+  const X=V(),Y=V(),Z=V(),M=new T.Matrix4(),at=(p,m)=>{const e=.004;u.copy(p);go(u);X.set(e,0,0).add(p);go(X).sub(u).normalize();Y.set(0,e,0).add(p);go(Y).sub(u);Z.crossVectors(X,Y).normalize();Y.crossVectors(Z,X);return m.makeBasis(X,Y,Z).setPosition(u)};
+  // small things sewn on (stars, flowers, tufts of fur) stay whole: they move with the cloth under them
+  const N=q.count,ix=a.index.array,par=Int32Array.from({length:N},(_,i)=>i),find=i=>{while(par[i]!=i)i=par[i]=par[par[i]];return i},same=new Map();for(let i=0;i<N;i++){const h=[q.getX(i),q.getY(i),q.getZ(i)].map(v=>Math.round(v*4e3)).join();same.has(h)?par[find(i)]=find(same.get(h)):same.set(h,i)}for(let i=0;i<ix.length;i+=3){const r=find(ix[i]);par[find(ix[i+1])]=r;par[find(ix[i+2])]=r}
+  const box={};for(let i=0;i<N;i++){const b=box[find(i)]??=new T.Box3();b.expandByPoint(p.fromBufferAttribute(q,i))}for(const k_ in box){const b=box[k_],s=b.getSize(V());box[k_]=Math.max(s.x,s.y,s.z)<.24*k?at(b.getCenter(V()),new T.Matrix4()).multiply(new T.Matrix4().setPosition(b.getCenter(V()).negate())):null}
+  const r=.02;for(let i=0;i<N;i++){p.fromBufferAttribute(q,i);const m=box[par[i]=find(i)];if(p.y>=H0&&!m)continue;w.fromBufferAttribute(n,i);if(m){p.applyMatrix4(m);w.transformDirection(m)}else{p.addScaledVector(w,-r);if(p.y>=H0)p.y=H0-1e-4;at(p,M);w.transformDirection(M);p.setFromMatrixPosition(M).addScaledVector(w,r)}q.setXYZ(i,p.x,p.y,p.z);n.setXYZ(i,w.x,w.y,w.z)}return{up:a,sit:c}}
+ let lap=null;const H0=S.hip+.06;lift=W.lift??null;function lay(){if(lift!=null)return lay2(coat.geometry);const a=coat.geometry,c=a.clone(),q=c.attributes.position,n=c.attributes.normal;for(let i=0;i<q.count;i++){const d=H0-q.getY(i);if(d<=0)continue;q.setY(i,H0-d*.34);q.setZ(i,q.getZ(i)+d*.92);const ny=(n.getY(i)+.92*n.getZ(i))/.34,nx=n.getX(i),nz=n.getZ(i),l=Math.hypot(nx,ny,nz)||1;n.setXYZ(i,nx/l,ny/l,nz/l)}return{up:a,sit:c}}
+ // other clothes: every moving part gets its new shape, the head stays. What is asked for last wins
+ let want='',worn='';async function cut(f=''){want=f;let d=DATA,t=null;if(f)try{[d,t]=await cutOf(f)}catch(e){console.warn('clothes',f,e);return false}if(want!=f)return false;if(worn==f)return true;worn=f;mat.userData.cut=!!f;mat.map=t||WHO[name].tex?.skin||null;mat.needsUpdate=true;
+  coat.geometry=geo(d.coat);lap=null;lift=f?LIFT[f]??.03:null;if(me.sitting){lap=lay();coat.geometry=lap.sit}legs.forEach((p,i)=>{const m=p.children[0];m.geometry.dispose();m.geometry=geo(d[i?'lr':'ll'],p.position)});arms.forEach((a,i)=>a.cut(d[i?'ar':'al']));return true}
+ // the same curve as on the graphics card, for things held in a hand
+ const bent0=p=>{const a=bow.bow.value.x,dx=bow.bow.value.y,dz=bow.bow.value.z,[y0,y1]=bow.bowY.value.toArray();if(Math.abs(a)<.002||p.y<y0)return p;const L=y1-y0,h=p.y-y0,t=Math.min(h,L),f=a*t/L,R=L/a,c=Math.cos(f),n=Math.sin(f),u=p.x*dx+p.z*dz,e=h-t,k=R*(1-c)+u*c+e*n-u;p.x+=dx*k;p.z+=dz*k;p.y=y0+R*n-u*n+e*c;return p};
+ const me={name,root,S,clay:true,mood:'calm',pose:'',yaw:.75,wantYaw:.75,tilt:0,wantTilt:0,walking:false,run:false,r:0,jog:false,step:0,rate:10,away:false,look:0,hop:0,sitting:false,seat:0,act:null,now:[0,0,0,0,0,0,0,0],blinkAt:2+Math.random()*3,phase:Math.random()*6,head:{material:{uniforms:{face:fmat.userData.face,hair:{get value(){return W.tex?.skin}}}}},parts:{coat,head,arms,legs,brows},
+  setPose(p,fast){if(me.pose==p)return;me.pose=p;POSE[p].forEach((k,i)=>{arms[i].to(k);if(fast)arms[i].now()})},
+  hold(t,at){prop.visible=!!t;if(t){prop.material.map=t;prop.material.needsUpdate=true;prop.scale.setScalar(.62);if(fixed=!!at)prop.position.set(...at)}if(held){held.removeFromParent();held=null}},
+  // a shape instead of a picture
+  holdShape(m){me.hold(null);if(m){held=m;g.add(m)}},off:[0,0],
+  // another hairstyle: a head with its own picture (id from HAIR); null = the short hair
+ async grow(id){if(me.long==id)return;me.long=id;const f=id&&`${name}-long${id}`,[d,t]=id?await(LONG[f]??=import(`./${f}.js`).then(async m=>[m.default,await load(m.default.pic)]).catch(e=>{delete LONG[f];throw e})):[DATA,null];if(me.long!=id)return;fmat.userData.cut=!!t;fmat.map=t||W.tex?.skin;fmat.needsUpdate=true;head.geometry.dispose();head.geometry=geo(d.head,pv)},
+ async dress(id){if(!OUTFITS[name=='amar'?'A':'S']||GHOST[name])return;const o=OUTFITS[name=='amar'?'A':'S'][id]||(STORY.includes(id)?{f:name+'-'+id}:{});if(!await cut(o.f))return;const c=o.c||[];for(let i=0;i<4;i++){const q=dy.value[i];if(c[i]){const k=new T.Color(c[i]);q.set(k.r,k.g,k.b,1)}else q.w=0}},
+  wearHead(o){tilt.add(o)},
+  arms,tipOf(i,v){const n=v.clone();return arms[i].m.localToWorld(bent0(n))},
+  wear(){},bed(on){body.visible=!on;me.inBed=on},
+  sit(on){if(!!on==me.sitting)return;me.sitting=!!on;lap??=lay();coat.geometry=on?lap.sit:lap.up;if(!on)legs.forEach(l=>l.rotation.x=0)},
+  bare(on){for(const o of[me.crown,me.flower])if(o)o.visible=!on},
+  wearCrown(o){me.crown=o;o.position.set(0,CROWN[name][0],CROWN[name][1]);o.rotation.x=CROWN[name][2];o.scale.setScalar(CROWN[name][3]);tilt.add(o)},
+  wearFlower(o){if(me.flower)me.flower.removeFromParent();me.flower=o;if(o){o.position.set(.62,.42,.52);o.quaternion.setFromUnitVectors(up,V(.62,.22,.75).normalize());o.scale.setScalar(1.45);tilt.add(o)}},
+  headPos(v,up=0){hg.updateWorldMatrix(true,false);return hg.localToWorld(v.set(0,up/S.scale,0))},
+  update(dt,t,camQ){me.yaw+=((me.wantYaw-me.yaw+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*9);lean(g.quaternion,camQ,me.yaw);
+   // running: the body leans into it, longer steps, bent elbows that pump, and a moment in the air between two steps
+   me.r+=((me.run&&me.walking&&!me.sitting?1:0)-me.r)*Math.min(1,dt*8);if(me.r<.004)me.r=0;const R=me.r;{const j=R>.35;if(me.jog&&me.pose!='rest')me.jog=false;if(j!=me.jog&&me.pose=='rest'){me.jog=j;arms.forEach(a=>a.to(j?'jog':'rest'))}}
+   // leaning far out over the feet, towards a side of the world: [x,z], plus a lift and a step of the legs
+   {const a=me.act,e=Math.min(1,dt*7);for(let i=0;i<8;i++)me.now[i]+=((a?a[i]||0:0)-me.now[i])*e;const lx=me.now[0]+Math.sin(me.yaw)*.20*R,lz=me.now[1]+Math.cos(me.yaw)*.20*R,l=Math.hypot(lx,lz);if(l>.002)g.quaternion.premultiply(qy.setFromAxisAngle(ax.set(lz/l,0,-lx/l),l))}
+   const w=me.walking?Math.sin((me.step+=dt*me.rate)+me.phase):0;const LG=S.leg*(1+.95*R);legs[0].rotation.x=w*LG+me.now[2];legs[1].rotation.x=-w*LG+me.now[3];arms.forEach((a,i)=>a.update(dt,(i?1:-1)*w*SWING*(1+.45*R)));if(me.sitting)legs.forEach((l,i)=>l.rotation.x=-1.36+Math.sin(t*.9+i*Math.PI)*.02);
+   const br=Math.sin(t*2.1+me.phase)*.012;me.hop=Math.max(0,me.hop-dt*1.7);const h=Math.abs(Math.sin(me.hop*Math.PI*2))*.34*Math.min(1,me.hop*2);
+   me.seat+=((me.sitting?S.scale*-(H0-.30)+.80:0)-me.seat)*Math.min(1,dt*12);g.position.y=(me.walking?Math.abs(w)*(.07+.15*R):0)+h+me.seat+me.now[4];/* on a seat the figure leans about the spot it sits on, not about feet that hang far below */if(me.sitting||me.seat<-.02||me.seat>.02){const k=Math.min(1,Math.abs(me.seat/(S.scale*-(H0-.30)+.80||1))),y=.80-me.seat;ax.set(0,y,0).applyQuaternion(g.quaternion);g.position.x=-ax.x*k;g.position.z=-ax.z*k;g.position.y+=(y-ax.y)*k}else g.position.x=g.position.z=0;body.scale.y=1+br;{const a=me.now[6],[y0,y1]=bow.bowY.value.toArray(),L=y1-y0,e=S.head-y1;bow.bow.value.set(a,Math.sin(me.now[7]),Math.cos(me.now[7]));let u=0,y=S.head;if(Math.abs(a)>.002){u=L/a*(1-Math.cos(a))+e*Math.sin(a);y=y0+L/a*Math.sin(a)+e*Math.cos(a)}hg.position.set(u*bow.bow.value.y,y+br*2.2,u*bow.bow.value.z)}
+   g.position.x+=me.off[0];g.position.z+=me.off[1];
+   // what he holds lies in his hand, or between both hands, a little nearer to the lens than the fingers
+   {const o=held||prop.visible&&!fixed&&prop;if(o){const both=me.pose=='both',i=both||arms[0].tip(hp).y>=arms[1].tip(hq).y-.02?0:1;bent0(arms[i].tip(hp));if(both)hp.add(bent0(arms[1].tip(hq))).multiplyScalar(.5);if(both)hp.z+=.10;hp.y+=held?.02:.12;ax.set(0,0,1).applyQuaternion(camQ).applyQuaternion(qy.copy(g.quaternion).invert());o.position.copy(hp).addScaledVector(ax,held?.16:.26)}}
+   me.tilt+=(me.wantTilt-me.tilt)*Math.min(1,dt*5);tilt.rotation.z=me.tilt+(me.walking?w*(.035+.02*R):Math.sin(t*1.1+me.phase)*.012);
+   turn.quaternion.setFromAxisAngle(ax.set(bow.bow.value.z,0,-bow.bow.value.y),Math.abs(me.now[6])>.002?me.now[6]:0).multiply(qy.setFromAxisAngle(LX,me.now[5]));
+   let m=ALIAS[me.mood]||me.mood;const b=BROW[m]||[0,0,0];brows.forEach((q,i)=>q.set(b[0].length?b[i]:b,Math.min(1,dt*12)));
+   if(m=='calm'){me.blinkAt-=dt;if(me.blinkAt<0){m='blink';if(me.blinkAt<-.13)me.blinkAt=2+Math.random()*4}}const i=Math.max(0,MOODS.indexOf(m));fmat.userData.tile.value.set(i%3,i/3|0)}};
+ if(look?.c)look.c.forEach((c,i)=>{if(c){const k=new T.Color(c);dy.value[i].set(k.r,k.g,k.b,1)}});
+ me.setPose('rest',true);return me}
