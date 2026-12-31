@@ -2,6 +2,7 @@
 import * as T from 'three';
 import {ROOM,PLAN,inRoom,roomAt,where} from './room.js';
 import {OUTFITS,clothes,HAIR,hairPic} from './clay.js';
+import {HEADGEAR,headPic} from './headgear.js';
 import {fx} from './sound.js';
 import * as X from './indoor-lines.js';
 const hyp=Math.hypot,$=q=>document.querySelector(q),PI=Math.PI;
@@ -47,6 +48,9 @@ export function makeIndoors(g,q){const{ch,pos,st,mood,lines,say,draw,puff,top,wa
  function tick(){const w=q.room.wet.value;[...'AS'].forEach((k,i)=>{w[i].set(pos(k).x,pos(k).z,st.bath?1:0);if(st.bath)pos(k).y=X.BATHY[k]+Math.sin(g.now()*1.5+i*1.9)*.035})}
  // ---- the hairstyles: tiles for one of them; a tap puts the hair on at once
  const hairNow=k=>ch[k].long||'own',tiles=k=>`<div class="coats robes styles">${Object.entries(HAIR[k]).map(([id,n])=>`<button data-k="${k}" data-hs="${id}" class="${hairNow(k)==id?'on':''}" aria-pressed="${hairNow(k)==id}"><img src="${hairPic(k,id,1)}" alt=""><b>${n}</b></button>`).join('')}</div>`;
+ // ---- the headgear: one list for each of them (flower and rose crown once they have them), one piece at a time; a tap puts it on, another tap takes it off
+ const headNow=k=>q.D.head?.[k]||(q.season().S.crown&&!q.season().S.bare?.[k]?'rose':q.D.bloom?.[k]?.on?'flower':null),heads=k=>[...(q.D.bloom?.[k]?[['flower','Flower']]:[]),...(q.season().S.crown?[['rose','Rose crown']]:[]),...Object.entries(HEADGEAR[k])];
+ function setHead(k,id){const s=q.season(),f=q.D.bloom?.[k],to=headNow(k)==id?null:id;q.D.head={...q.D.head,[k]:HEADGEAR[k][to]?to:null};if(f){f.on=to=='flower'?1:0;ch[k].wearFlower(f.on?g.W.flower(f.n,k):null)}if(s.S.crown){s.S.bare={...s.S.bare,[k]:to=='rose'?0:1};s.crowns()}ch[k].wearHat(q.D.head[k]);q.snd.pop();if(to)puff('star',top(k),3);return to}
  async function setHair(k,id){if(hairNow(k)==id)return false;q.D.hair={...q.D.hair,[k]:id};await g.hair();q.snd.hug();puff('star',top(k),3);return hairNow(k)==id}
  // what the other one says about the new hair
  async function hairTalk(was){const c=[...'AS'].filter(k=>was[k]!=hairNow(k));if(!c.length)return;q.save();for(const k of c)ch[k].hop=.5;q.did('dressed');if(q.alone()||q.gap()>=9)return;const k=c.includes(st.me)?st.me:c[0];st.busy=1;await g.gather();mood(other(k),k=='A'?'flustered':'lovestruck',5);await lines(draw('hair'+k,X.HAIRDO[k]));puff('heart',top(other(k)),3);st.busy=0}
@@ -56,12 +60,25 @@ export function makeIndoors(g,q){const{ch,pos,st,mood,lines,say,draw,puff,top,wa
  // ---- the wardrobe
  let picked=null;const made=o=>!o.f||(q.D.woven??=[]).includes(o.f),want=o=>[...Object.entries(o.m||{}).map(([k,n])=>[k,n,q.D.mat?.[k]||0]),...Object.entries(o.b||{}).map(([k,n])=>[k,n,q.D.bag[k]||0])],enough=o=>want(o).every(([,n,h])=>h>=n);
  async function wardrobe(){const now_={...q.D.wear},hair0={A:hairNow('A'),S:hairNow('S')};let sew=null;picked=null;
-  const cell=(k,id,o)=>{const on=made(o)?(q.D.wear[k]||'own')==id:false,p=picked&&picked[0]==k&&picked[1]==id;return`<button data-k="${k}" data-o="${id}" class="${on?'on':''}${made(o)?'':' todo'}${p?' sel':''}" aria-pressed="${on||!!p}"><img src="${new URL(`ui/o-${k}-${id}.webp`,import.meta.url).href}" alt=""><b>${o.n}</b></button>`},
-   card=k=>{if(!picked||picked[0]!=k)return'';const o=OUTFITS[k][picked[1]];if(o.p)return`<div class="plan sew"><div><b>${o.n}</b><p>For sale at the cloth stall of the night bazaar, ${o.p} coins.</p></div></div>`;return`<div class="plan sew"><div><b>${o.n}</b><p>${X.SEASON[o.s]}</p><span class="need">${want(o).map(([m,n,h])=>`<span class="${h>=n?'ok':''}">${q.pic(m)}${Math.min(n,h)}/${n}</span>`).join('')}</span></div><button data-sew="1" ${enough(o)?'':'disabled'}>Weave</button></div>`},
-   // what they wear in their hair: on and off with a tap
-   hair=k=>{const s=q.season().S,f=q.D.bloom?.[k],B=(id,on,i,n)=>`<button data-k="${k}" data-h="${id}" aria-pressed="${!!on}">${q.pic(i)}${n} <u>${on?'on':'off'}</u></button>`,h=(f?B('flower',f.on,'lotus','Flower'):'')+(s.crown?B('crown',!s.bare?.[k],'rose','Rose crown'):'');return h&&`<h4>In the hair</h4><div class="rows hair">${h}</div>`},
-   html=()=>[...(st.me=='S'?'SA':'AS')].map(k=>{const L=Object.entries(OUTFITS[k]),row=(f,c)=>`<div class="coats robes ${c}">${L.filter(([,o])=>(o.p?2:o.f?1:0)==f).map(([id,o])=>cell(k,id,o)).join('')}</div>`;return`<div class="who"><h3>${k=='A'?'Amar':'Seren'}</h3>${row(0,'')}<h4>For the seasons, woven by Seren</h4>${row(1,'sea')}<h4>From the night bazaar</h4>${row(2,'sea')}${card(k)}<h4>Hairstyle</h4>${tiles(k)}${hair(k)}</div>`}).join('');
-  const p=q.sheet('The wardrobe','<div class="robes-in"></div><button class="big">Wear these</button>','note'),show=()=>{$('#sheet .robes-in').innerHTML=html();for(const b of $('#sheet .robes-in').querySelectorAll('button'))b.onclick=()=>{if(b.dataset.hs){setHair(b.dataset.k,b.dataset.hs).then(()=>$('#sheet .robes-in')&&show());return}if(b.dataset.sew){sew=picked;q.shut();return}if(b.dataset.h){const k=b.dataset.k;if(b.dataset.h=='flower'){const f=q.D.bloom[k];f.on=f.on?0:1;ch[k].wearFlower(f.on?g.W.flower(f.n,k):null)}else{const s=q.season().S;s.bare={...s.bare,[k]:s.bare?.[k]?0:1};q.season().crowns()}q.snd.pop();show();return}const o=OUTFITS[b.dataset.k][b.dataset.o];if(!made(o)){picked=[b.dataset.k,b.dataset.o];q.snd.pop();show();$('#sheet .sew')?.scrollIntoView({block:'nearest'});return}picked=null;if(b.dataset.k=='A')delete q.D.newA;q.D.wear={...q.D.wear,[b.dataset.k]:b.dataset.o};ch[b.dataset.k].dress(b.dataset.o);q.snd.hug();show()}};show();$('#sheet .in>.big').onclick=()=>q.shut();await p;q.save();if(sew)return weave(...sew);
+  // one person at a time: his face, three tabs, and a band with the piece he wears or looks at
+  let k0=st.me,tab='out';const U=f=>new URL(`ui/${f}.webp`,import.meta.url).href,
+   lock=o=>{const w=o.p?0:want(o);return`<span class="lk">${o.p?o.p+q.pic('coin'):`${w.filter(([,n,h])=>h>=n).length}/${w.length}`}</span>`},
+   tile=(id,o)=>{const on=made(o)&&(q.D.wear[k0]||'own')==id,p=picked?.[1]==id;return`<button data-o="${id}" class="${on?'on':''}${made(o)?'':' todo'}${p?' sel':''}" aria-pressed="${on||p}"><img src="${U(`o-${k0}-${id}`)}" alt=""><b>${o.n}</b>${made(o)?'':lock(o)}</button>`},
+   html=()=>{const W=OUTFITS[k0],row=f=>`<div class="coats robes">${Object.entries(W).filter(([,o])=>(o.p?2:o.f?1:0)==f).map(e=>tile(...e)).join('')}</div>`,po=picked&&W[picked[1]],hat=headNow(k0);
+    let nm,sub='<small>Wearing now</small>',act='',body;
+    if(tab=='out'){nm=(po||W[q.D.wear[k0]||'own']).n;if(po?.p)sub='<small>At the night bazaar</small>';else if(po){sub=`<span class="need">${want(po).map(([m,n,h])=>`<span class="${h>=n?'ok':''}">${q.pic(m)}${Math.min(n,h)}/${n}</span>`).join('')}</span>`;act=`<button class="btn go" data-sew="1" ${enough(po)?'':'disabled'}>Weave</button>`}body=row(0)+'<h4>For the seasons, woven by Seren</h4>'+row(1)+'<h4>From the night bazaar</h4>'+row(2)}
+    else if(tab=='hair'){nm=HAIR[k0][hairNow(k0)];body=tiles(k0)}
+    else{const H=heads(k0),B=(id,i,n)=>`<button data-k="${k0}" data-hg="${id}" class="${(hat||'')==id?'on':''}" aria-pressed="${(hat||'')==id}">${i}<b>${n}</b></button>`;nm=H.find(h=>h[0]==hat)?.[1]||'Nothing';body=`<div class="coats robes styles hd">${B('','<span class="none"></span>','Nothing')+H.map(([id,n])=>B(id,`<img src="${headPic(id,k0)}" alt="">`,n)).join('')}</div>`}
+    const T=(id,i,n)=>`<button class="tab${tab==id?' on':''}" data-tab="${id}" aria-pressed="${tab==id}">${q.pic(i)}${n}</button>`,F=k=>`<button data-who="${k}" class="${k==k0?'on':''}" aria-pressed="${k==k0}" aria-label="${k=='A'?'Amar':'Seren'}"><img src="${hairPic(k,hairNow(k))}" alt=""></button>`;
+    return`<div class="band"><span class="sw">${F('S')+F('A')}</span><span class="nm"><b>${nm}</b>${sub}</span>${act||'<span class="go"></span>'}</div><div class="tabs">${T('out','clothes','Outfits')+T('hair','comb','Hair')+T('head','lotus','Headgear')}</div>${body}`};
+  const p=q.sheet('The wardrobe','<div class="robes-in"></div><button class="big">Wear these</button>','note'),show=()=>{const E=$('#sheet .robes-in');if(!E)return;E.innerHTML=html();for(const b of E.querySelectorAll('button'))b.onclick=()=>{const d=b.dataset;
+   if(d.hs){setHair(k0,d.hs).then(show);return}
+   if(d.sew){sew=picked;q.shut();return}
+   if(d.who||d.tab){k0=d.who||k0;tab=d.tab||tab;picked=null;$('#sheet .in').scrollTop=0;q.snd.pop()}
+   else if(d.hg!=null){const h=headNow(k0);if(d.hg||h)setHead(k0,d.hg||h)}
+   else if(!made(OUTFITS[k0][d.o])){picked=[k0,d.o];q.snd.pop()}
+   else{picked=null;if(k0=='A')delete q.D.newA;q.D.wear={...q.D.wear,[k0]:d.o};ch[k0].dress(d.o);q.snd.hug()}
+   show()}};show();$('#sheet .in>.big').onclick=()=>q.shut();await p;q.save();if(sew)return weave(...sew);
   const c=[...'AS'].filter(k=>(now_[k]||'own')!=(q.D.wear[k]||'own'));if(!c.length)return hairTalk(hair0);for(const k of c){puff('star',top(k),4);ch[k].hop=.5}q.did('dressed');if(q.gap()<9){st.busy=1;const k=c.includes(st.me)?st.me:c[0];await g.gather();mood(other(k),k=='A'?'flustered':'lovestruck',5);await lines(draw('dress'+k,X.DRESS[k]));st.busy=0}q.first('dress')}
  // Seren weaves, and whoever it is for puts it on at once
  async function weave(k,id){const o=OUTFITS[k][id],solo=q.alone();if(made(o)||!enough(o)||st.busy)return;const t0=q.D.min;st.busy=1;/* the clothes first, then the price */try{await clothes(o.f)}catch{st.busy=0;hint('The loom is stuck. Please try again in a moment',4);return}const gift=solo&&k=='A';if(!solo)await g.gather();for(const m in o.m)q.D.mat[m]-=o.m[m];for(const m in o.b)q.D.bag[m]-=o.b[m];q.mats().pack();(q.D.woven??=[]).push(o.f);if(gift)q.D.newA=id;else q.D.wear={...q.D.wear,[k]:id};q.save();
