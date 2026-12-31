@@ -1,0 +1,62 @@
+// An old married couple, and still not used to each other. Amar leads and teases, Seren melts and pretends that he does not.
+// Everything stays implied: a curtain closes, the foam rises, and the rest is their business.
+export const MARRIED={
+ // Amar claps along while Seren dances
+ clap:[[['S','Amar? ...How long have you been there?','flustered'],['A','Since the first turn. Do not stop, I finally found the beat.','lovestruck']],[['S','You are clapping. For me?','shy'],['A','A whole palace of musicians, and I would still rather do it myself.','teasing']],[['A','Once more, habibi. My hands know this one.','lovestruck'],['S','Then clap slower. I get dizzy when you look at me like that.','flustered']]],
+ forehead:[
+  [['S','You are looking at me like that again.','shy'],['A','Hold still. This is an old custom of my house.','calm'],['S','Which one?','shy'],['A','I invented it this morning.','lovestruck']],
+  [['A','You worked so hard today. Come here.','lovestruck'],['S','I only watered six beds, Amar.','shy'],['A','Six! Then it has to be a long one.','teasing'],['S','...You can water me next.','flustered']],
+  [['S','Why always the forehead?','shy'],['A','Because it is right at the height of my mouth.','teasing'],['S','That is not romantic.','laughing'],['A','I had you measured for it, habibi.','lovestruck']],
+  [['S','Do you do this in front of the ministers, too?','shy'],['A','Once. They wept. It was a very good day for taxes.','teasing'],['S','Amar!','laughing'],['A','Hush. I am busy.','lovestruck']]],
+ collar:[
+  [['S','Your collar is crooked. Again.','calm'],['A','How strange. It was straight before I saw you coming.','teasing'],['S','...You do that on purpose?','shy'],['A','Every single morning, since the first week.','lovestruck']],
+  [['S','Stand still, my sultan. There. Now you look important.','calm'],['A','And before?','teasing'],['S','Before, you looked like last night.','flustered'],['A','I liked last night.','lovestruck']],
+  [['A','A servant used to do this for me.','calm'],['S','And now you have to make do with me.','calm'],['A','He never blushed this nicely.','teasing'],['S','I am concentrating!','flustered']],
+  [['S','There is a mark on your neck. I have to close it higher.','shy'],['A','Leave it. I am proud of it.','teasing'],['S','The butcher ASKED me about it, Amar.','flustered'],['A','And what did my brave wife say?','laughing'],['S','...A mosquito.','flustered']]],
+ behind:[
+  [['S','Amar, I am holding a spoon.','shy'],['A','And I am holding you. We are both busy.','lovestruck'],['S','You are heavy.','happy'],['A','That is affection. It weighs a lot.','teasing']],
+  [['A','What are you making?','sleepy'],['S','Dinner. If somebody lets go of my waist.','flustered'],['A','Then I will starve. It is decided.','teasing'],['S','...Stir with me, at least.','shy']],
+  [['A','Something smells wonderful here.','sleepy'],['S','That is the bread.','calm'],['A','No. I checked the bread first.','teasing'],['S','The... the onions are burning, Amar.','flustered'],['A','So am I, habibi.','lovestruck']],
+  [['S','How do you always find me in here?','happy'],['A','You hum when you cook.','calm'],['S','I do not hum.','shy'],['A','You hum when I do this, too.','teasing'],['S','AMAR.','flustered']]],
+ doze:[
+  [['S','I will only close my eyes for a moment.','sleepy'],['A','Take a hundred moments. My shoulder is yours.','lovestruck']],
+  [['S','You are warm. It is not fair.','sleepy'],['A','I saved the whole afternoon sun for you.','calm']],
+  [['A','You are falling asleep, habibi.','fond'],['S','I am not... I am listening... very closely...','sleepy']]],
+ wake:[
+  [['S','Did I sleep? How long?','surprised'],['A','Long enough. I can no longer feel my arm. I will keep it like that.','lovestruck']],
+  [['S','Was I snoring?','flustered'],['A','You said my name. Twice.','teasing'],['S','...What did I say after that?','flustered'],['A','That stays between me and the couch.','laughing']],
+  [['A','Good morning, most beautiful wife.','teasing'],['S','It is not morning. And I am not... mmh. Five more minutes.','sleepy'],['A','As you command.','lovestruck']]],
+ // Seren's dance
+ danceA:[
+  [['A','You still have the scarves. I saw them in the chest.','teasing'],['S','Those are... for dusting.','flustered'],['A','Dust something for me, habibi. Slowly.','lovestruck'],['S','...Sit down, then. And do not say anything.','shy']],
+  [['A','A sultan is asking for one dance.','calm'],['S','You never ask. You stand there and look.','shy'],['A','Is it working?','teasing'],['S','It always works.','flustered']],
+  [['A','My evening has no program. This is a scandal.','teasing'],['S','And what would the sultan like to see?','shy'],['A','You. For as long as your feet allow.','lovestruck']]],
+ danceS:[
+  [['S','Amar? Would you... stay there for a moment? And watch?','shy'],['A','I am not going anywhere. I have forgotten how.','lovestruck']],
+  [['S','I found my old scarves. Do you want to see if I remember?','shy'],['A','I remember. I remember EVERYTHING.','teasing'],['S','Then look away at the last turn!','flustered']]],
+ danceEnd:[
+  [['A','...','lovestruck'],['S','Say something! Was it bad?','worried'],['A','I had a whole speech ready. You danced it out of my head.','lovestruck'],['S','You are blushing, Amar.','surprised'],['A','That is the sunset.','flustered'],['S','The sunset is behind you.','laughing']],
+  [['A','I will buy the ground you danced on.','lovestruck'],['S','It is already yours.','laughing'],['A','Then I will have it framed.','teasing']],
+  [['S','My legs are not as young as they were.','shy'],['A','Your legs are the most precious thing in this palace.','teasing'],['S','Amar...','flustered'],['A','I have had them valued. By me. Nightly.','lovestruck']],
+  [['A','Again.','lovestruck'],['S','I can barely breathe!','laughing'],['A','Neither can I, habibi.','calm']]],
+ caught:[
+  [['S','AMAR! How long have you been standing there?','surprised'],['A','Since the first turn. I did not dare to blink.','lovestruck'],['S','I thought that nobody was looking...','flustered'],['A','The whole desert was looking. I am the only one who may clap.','teasing']],
+  [['S','You are supposed to be somewhere else!','surprised'],['A','So is my heart. It was in my chest a moment ago.','lovestruck'],['S','I was only... stretching.','flustered'],['A','Then stretch in our room, too. I beg you.','teasing']]],
+ // washing Seren's hair
+ foam:[
+  [['A','Turn around. I will wash your hair.','calm'],['S','You? Have you ever washed anybody\'s hair?','surprised'],['A','A horse. It was very satisfied.','teasing'],['S','...Mmh. The horse was right.','sleepy']],
+  [['S','You have foam on your head, my sultan.','laughing'],['A','That is a crown. It is this year\'s model.','teasing'],['S','Bow down, I will make it bigger.','happy'],['A','Only for you. And only because you are holding the soap.','lovestruck']],
+  [['A','I poured in the whole bottle.','calm'],['S','Amar, it says one DROP!','surprised'],['A','One drop is for people with small bathtubs.','teasing'],['S','I cannot see you anymore!','laughing'],['A','Then I will have to find you by hand.','teasing']]],
+ // the longer bath: the foam closes like a curtain
+ cover:{A:[
+  [['A','The water is still warm, habibi. And you are very far away.','teasing'],['S','I am right next to you.','shy'],['A','As I said. Far away.','lovestruck'],['S','...The foam is getting higher, Amar.','flustered'],['A','Good. It has manners.','teasing']],
+  [['A','Come here. There is soap behind your ear.','teasing'],['S','There is not.','shy'],['A','Then I will put some there first.','teasing'],['S','That is not how washing w... oh.','flustered']]],S:[
+  [['S','Amar... do we have to get out already?','shy'],['A','Say that again.','teasing'],['S','No! I said it once. It was very hard.','flustered'],['A','Then we stay. By royal decree.','lovestruck']],
+  [['S','My hands are not wrinkled yet.','shy'],['A','And that means?','teasing'],['S','That means... we could stay a little.','flustered'],['A','I love it when you count, habibi.','lovestruck']]]},
+ // heard through the foam
+ behindFoam:[[['S','Amar, the water! It is all on the floor!'],['A','Let it. The floor was thirsty.']],[['S','Something bit my foot!'],['A','That was me, habibi.']],[['A','Where are you?'],['S','Here.'],['A','Ah. There you are.']]],
+ afterBath:[
+  [['S','There is more water outside the bath than in it.','flustered'],['A','I regret nothing. I regret one towel.','teasing']],
+  [['A','You are very clean now, habibi.','teasing'],['S','Do not look so proud of it!','flustered'],['A','I was thorough.','lovestruck']],
+  [['S','My knees are soft. It is the hot water.','flustered'],['A','Of course. The water.','teasing'],['S','It IS the water!','flustered'],['A','Shall I carry you? Because of the water?','lovestruck']],
+  [['S','If the cat asks, we were looking for the soap.','shy'],['A','For an hour?','teasing'],['S','It was slippery!','flustered']]]};

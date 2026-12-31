@@ -1,0 +1,35 @@
+// The clothes and the furniture at the night bazaar: what there is, what it costs, and what they say about it. G = the caravan guard, 2 = the younger sister
+export const WEAR={court:{A:'Ivory wool, a collar of gold and green stones, half a cape.',S:'Layers like petals, a little cape and a bow at the back.'},moon:{A:'Black silk for warm nights. A moon on the back.',S:'Pale lilac with small moons and a veil on the shoulders.'},rider:{A:'A quilted vest with a golden falcon on the back.',S:'Puffed sleeves, two pockets and one strawberry.'}};
+export const CLOTHES={
+ hello:[['2','These are finished. You take them off the rail and you are somebody new.','happy'],['S','They come in pairs. Amar, look, they match.','surprised'],['A','Then we had better keep them together.','calm'],['2','That is what I always say!','happy']],
+ poor:[['2','I will hang it at the back. Nobody ever looks at the back.','happy']],all:[['2','You own my whole rail. I have to sew all winter now!','surprised'],['A','Take your time. Good work deserves it.','calm']],
+ buyA:{court:[['S','You look like the first day I saw you. Only kinder.','shy'],['A','I was kind then, too. I was busy hiding it.','calm'],['S','(He is standing very straight. He likes it.)','happy']],
+  moon:[['2','It is worn open. That is the fashion. I did not lose the buttons.','happy'],['S','It is... very open.','flustered'],['A','You may close it, habibi. Later.','teasing']],
+  rider:[['S','There is a falcon on your back!','happy'],['A','He watches behind me. You watch the front.','teasing'],['S','I was not staring.','flustered']]},
+ buyS:{court:[['A','Turn around once. Slowly.','lovestruck'],['S','Is the bow straight?','shy'],['A','I forgot to look at the bow.','lovestruck']],
+  moon:[['S','It moves when I breathe. Is it too much?','shy'],['A','The moon came down to look at you, and now it is jealous.','lovestruck'],['S','Amar, she can hear you.','flustered']],
+  rider:[['S','It has pockets! Two of them!','happy'],['A','And a strawberry. May I have it?','teasing'],['S','It is sewn on.','flustered'],['A','I was not talking about the strawberry.','teasing']]}};
+// s: size at home, n: name, p: text, c: coins, w,d: half width and half depth, z: how far its middle lies behind the origin, h: height for the hearts
+export const PIECES={
+ divan:{n:'Rose divan',p:'Room for two, or for one sultan lying down.',c:180,w:1.98,d:.75,z:-.07,s:.82},
+ teaset:{n:'Tea table and cushions',p:'A brass table, a pot, and a cushion for each of them.',c:140,w:2.12,d:.82,z:0,s:.84},
+ lamptree:{n:'Lantern tree',p:'Three lanterns on brass branches. They can be lit and put out.',c:110,w:.62,d:.6,z:0},
+ bookcase:{n:'Carved bookcase',p:'With books already in it. Nobody knows who chose them.',c:130,w:1.6,d:.62,z:-.1},
+ flowerstand:{n:'Flower steps',p:'Three steps full of pots. They never need water.',c:80,w:1.3,d:.79,z:.04},
+ koibowl:{n:'Koi bowl',p:'Two small koi and a water lily.',c:150,w:1.3,d:1.3,z:0},
+ cubnest:{n:'Cub nest',p:'A round bed with a roof of cloth, for small paws.',c:60,w:1.15,d:1.15,z:0},
+ starrug:{n:'Star rug',p:'Soft and round. Other furniture can stand on it.',c:120,w:2.5,d:2.5,z:0,flat:1}};
+export const WOOD={
+ hello:[['G','On the road I guard. When it is quiet, I carve.','calm'],['S','You made all of this?','surprised'],['G','It was a very quiet road.','calm'],['A','This is fine work. My compliments.','calm'],['G','...Thank you. The bookcase is my favorite.','happy']],
+ poor:[['G','I can keep it for you. Nobody steals from this stall.','calm']],
+ buy:[[['G','I will have it carried to the palace. You choose the place.','calm'],['S','I already know where it goes.','happy'],['A','Then I already know who is carrying it.','teasing']],[['S','It smells of cedar.','happy'],['G','And a little of camel. That goes away.','calm']],[['A','You have made our home richer tonight. Thank you.','calm'],['G','It is only wood. But... yes. You are welcome.','happy']],[['S','There is a tiny star carved under the edge.','surprised'],['G','There is one on every piece. Most people never look.','happy']]],
+ all:[['G','That was the last one. I have to go home and find more trees.','calm']]};
+export const PUT=[[['S','A little to the left. No. It was right before.','happy'],['A','I moved mountains for you today. This was the heaviest.','teasing']],[['A','There. Now it looks as if it had always been here.','calm'],['S','Like us.','shy']],[['S','It makes the whole room warmer.','happy']]];
+export const USE={
+ divan:[[['A','Come closer. The divan is wide, but I am lonely.','teasing'],['S','You are right next to me.','flustered']],[['S','I could fall asleep like this.','happy'],['A','Then do. I will hold very still.','lovestruck']],[['A','The best seat in the palace, and it is not a throne.','calm'],['S','Because it is softer?','happy'],['A','Because it has you on it.','lovestruck']]],
+ teaset:[[['S','Two cups, one pot. That is all I need.','happy'],['A','And me.','teasing'],['S','You are holding the second cup.','happy']],[['A','You pour like a dancer.','lovestruck'],['S','I was a dancer, my sultan.','shy']],[['S','Careful, it is hot.','worried'],['A','So I have been told. Often.','teasing']]],
+ bookcase:[[['S','"How to keep a camel happy." Volume three.','happy'],['A','What happened in the first two?','surprised']],[['A','This one is about a sultan who could not dance.','calm'],['S','Is it a sad book?','teasing'],['A','It is a very sad book.','calm']]],
+ flowerstand:[[['S','This one opened today. I saw it.','happy'],['A','I was looking at you. I missed it.','lovestruck']],[['A','Which one is your favorite?','calm'],['S','The small one at the back. It tries so hard.','happy']]],
+ koibowl:[[['S','They come when they see my hand.','happy'],['A','I do the same.','teasing']],[['A','The white one looks at me as if I owed him something.','surprised'],['S','You do. It is dinner time.','happy']]],
+ cubnest:[[['S','Look, there is fur in it already.','happy'],['A','We have a bed for the cub. Where is the cub?','calm'],['S','In our bed.','happy']],[['A','I do not fit in here.','calm'],['S','Did you try, Amar?','laughing'],['A','...No.','surprised']]]};
+export const LABEL={divan:'Sit down together',teaset:'Have tea together',lamptree:'Light the lanterns',bookcase:'Pick a book',flowerstand:'Smell the flowers',koibowl:'Feed the koi',cubnest:'Shake out the nest'};

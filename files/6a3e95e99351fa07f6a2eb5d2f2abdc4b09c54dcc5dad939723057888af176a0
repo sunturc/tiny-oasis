@@ -1,0 +1,54 @@
+// Texts for everything that can be made again and again, the orders from the bazaar, and Seren's own day.
+export const MAKE={
+ shawl:{t:'A woollen shawl',i:'wool',m:{fibre:2},b:{wool:2},p:'For the ladies in the bazaar. 45 coins, two a day.',max:2,c:45},
+ pot:{t:'A thunder pot',i:'potA',m:{clay:2,stone:5},p:'Amar throws it in the cave: every rock around him breaks at once.',max:3},
+ sweet:{t:'A rose sweet',i:'delight',m:{fibre:2,clay:1},b:{rose:1},p:'Eaten by itself in the cave when the heart is nearly empty. Fills it halfway.',max:2},
+ jar:{t:'Water jars for the beds',i:'can',m:{clay:3,copper:2},p:'Tomorrow morning every bed is already watered.',max:1},
+ earth:{t:'Good dark earth',i:'trowel',m:{clay:2,wood:3,fibre:3},p:'Tonight every watered plant grows two days instead of one.',max:1},
+ ring:{t:'A ring',i:'gem',m:{gem:1,copper:3},p:'A present for the one you love. Once a day.',max:1}};
+// instead of the water jars, once the water gate is open
+export const POTS={t:'Flower pots for the beds',i:'rose',m:{clay:3,copper:2},p:'Tomorrow the first three beds you pick give one more each.',max:1};
+export const DONE={shawl:['She put it on right away, in this heat. She says it is worth it.','Seren embroidered a small sheep into the corner.'],pots:['The pots stand ready. The mint has already moved in.','More room for roses. Seren approves.'],pot:['Careful. It rattles.','One pot of thunder, ready.'],sweet:['It smells of roses. One is missing already.','Wrapped in palm leaf, so it survives his pockets.'],jar:['Three full jars by the beds. Good night, plants.','The jars drip slowly. Tomorrow nobody has to carry water.'],earth:['The plants will wake up taller.','Dark, soft earth. The mint looks excited.']};
+export const RING={A:[
+ [['A','Give me your hand. No, the left one. It is empty, and that offends me.','teasing'],['S','It has three rings on it, Amar.','flustered'],['A','As I said. Empty.','lovestruck']],
+ [['A','I found this stone in the dark and it reminded me of you. Pink, and hard to impress.','teasing'],['S','I am very easy to impress.','shy'],['A','Then I am glad I brought a ring.','lovestruck']],
+ [['A','I made it myself. If it is crooked, that is the fashion.','happy'],['S','It is crooked... I love it.','shy'],['A','You see? Fashion.','laughing']],
+ [['A','Marry me, habibi.','lovestruck'],['S','We are married, Amar.','surprised'],['A','I know. I like the part where you say yes.','teasing'],['S','...Yes.','flustered']],
+ [['A','In the capital they weigh a man by his gold. Here I weigh gold by who wears it.','calm'],['S','Did you practise that sentence?','happy'],['A','All morning.','teasing']]],
+ S:[
+ [['S','Close your eyes. And do not guess.','shy'],['A','It is a ring.','teasing'],['S','I said do not guess!','flustered'],['A','It is the best ring. I guessed that too.','lovestruck']],
+ [['S','You have so many rings. But you came home with a bare finger today.','shy'],['A','I left it bare for you. For three days. I was getting worried.','lovestruck']],
+ [['S','I made it a little too big, I think.','flustered'],['A','For these hands? It is perfect. They lift stones for you.','teasing']],
+ [['S','There is a tiny S inside, where nobody can see it.','shy'],['A','I will show it to everybody.','laughing'],['S','Amar...','flustered']],
+ [['S','For my sultan.','shy'],['A','Say that again when I am sitting down, habibi. My knees.','lovestruck']]]};
+export const THROW=['Cover your ears, stones!','Thunder, by order of the palace!','Seren told me not to throw things. Seren is upstairs.'];
+export const SWEET=['A rose sweet. It tastes like his cheek.','One of our rose sweets. I can go on a little longer.','Mint, rose, and a thumbprint. The thumbprint is the best part.'];
+// people of the oasis: what they need, what they pay, what they say
+export const ORDERS=[
+ {who:'The well builder',t:'Stones for a new well',m:{stone:15},c:10,l:'Now the whole street gets its water and its gossip in one place.'},
+ {who:'The lamp maker',t:'Copper for his lamps',m:{copper:8},c:18,l:'He says one lamp will be called Amar. It is the loud one.'},
+ {who:'The potter',t:'Clay for the big wheel',m:{clay:6},c:12,l:'He made a cup with a cat on it. Or a camel. He is proud either way.'},
+ {who:'The bride from the north',t:'Two desert roses',m:{gem:2},c:26,l:'She wore them in her hair, and everybody cried at the right moment.'},
+ {who:'The bathhouse',t:'Firewood',m:{wood:12},c:15,l:'The water is warm again. The whole town smells better.'},
+ {who:'The basket weaver',t:'A bundle of reeds',m:{fibre:12},c:15,l:'She winked at Seren and said his knots are better than hers.'},
+ {who:'The tea house',t:'A new roof',m:{wood:8,fibre:10,stone:6},c:24,l:'No more rain in the tea. Some guests miss it.'},
+ {who:'The school',t:'A floor with a pattern',m:{stone:12,clay:4,copper:2},c:30,l:'The children jump only on the red stones. It is the law now.'},
+ {who:'The bell tower',t:'Wind chimes',m:{copper:5,fibre:4},c:19,l:'When the wind blows, the whole street hums.'},
+ {who:'A shy merchant',t:'A necklace for someone',m:{gem:2,copper:4},c:36,l:'She said yes. He fainted. She is still saying yes.'},
+ {who:'The book seller',t:'A shelf for her books',m:{wood:10,copper:2},c:17,l:'The shelf is full already. She asks for another one next month.'},
+ {who:'The baker',t:'A cradle',m:{wood:8,fibre:6},c:17,l:'It is a girl. She sleeps like a loaf of bread.'},
+ {who:'The camel driver',t:'A trough for eleven camels',m:{stone:10,clay:3},c:18,l:'Ten camels thank you. The eleventh is still thinking.'},
+ {who:'The old musician',t:'A new oud',m:{wood:6,fibre:4,gem:1},c:28,l:'He played one song for the two of you. It was very long and very sweet.'}];
+export const RANK=[[0,'New neighbours'],[5,'Good neighbours'],[15,'Friends of the oasis'],[30,'The two everybody asks'],[60,'The heart of the oasis']];
+export const PRESENT=['A basket from the whole street. Somebody knitted a hat for the cub.','Honey cake, and a drawing of the two of you. Amar is taller than the palace in it.','A little box with eleven signatures on it. One is a hoof.'];
+// Seren's own day, when Amar is the one you play
+export const DAY={hide:'Seren is hiding something behind his back.',water:n=>`Seren watered ${n==1?'one bed':n+' beds'}.`,
+ basket:{p:['Seren wove a small basket. The trader paid 10 coins.','Seren sold a small basket at the gate. 10 coins.'],l:[[['S','I wove a basket today and sold it all by myself!','proud'],['A','For ten coins? I would have paid ten thousand.','lovestruck'],['S','That is why you are not allowed to buy them.','happy']],[['S','The trader wants more of my baskets.','shy'],['A','Naturally. He has eyes.','teasing']],[['S','A lady bought my basket for her cat.','happy'],['A','That cat now lives better than my brothers.','jealous']]]},
+ dance:{p:['Seren practised his dance.','Seren danced in the hall, with the curtains closed.','Seren tried a new turn. The vase is fine.']},
+ bath:{p:['Seren had a long bath and used all the rose oil.','Seren had a bath and fell asleep in it for a moment.','Seren washed his hair and let it dry in the sun.'],l:[[['A','You smell like an entire garden.','lovestruck'],['S','I had a bath. You smell like a cave.','happy'],['A','Then we should balance that out. Soon.','teasing'],['S','Amar!','flustered']],[['A','Your hair is still wet, habibi.','calm'],['S','I heard you on the stairs and ran.','shy'],['A','Then I am the luckiest towel in the empire. Come here.','teasing']],[['S','I left the water warm for you.','shy'],['A','For me? Or for my poor arms?','teasing'],['S','For the sand on your poor arms.','happy']]]},
+ read:{p:['Seren read three chapters of the book about the prince.','Seren read a poem four times.','Seren read to the roses. They listened to the end.'],l:[[['S','The prince in my book is still too shy to say it.','shy'],['A','I said it on the first evening.','teasing'],['S','It was the second evening.','happy'],['A','You counted.','lovestruck']],[['S','I found a poem about a man with golden eyes.','shy'],['A','Finally. Somebody wrote about me.','teasing'],['S','It is about a cat, Amar.','happy']],[['S','I marked a page for you.','happy'],['A','Is it long?','calm'],['S','Two lines. I know when you fall asleep.','happy']]]},
+ cub:{p:['Seren taught the cub to sit. The cub taught him to give up.','Seren and the cub looked for a lost ball. It was under the cub.','Seren brushed the cub, twice.'],l:[[['S','I taught the cub to sit!','happy'],['A','He is lying on my shoe.','surprised'],['S','That is the second lesson.','happy']],[['S','The cub waited at the stairs with me.','happy'],['A','Two of you. I should be late more often.','teasing'],['S','Please do not.','shy']],[['A','Why is there fur on your sleeve?','teasing'],['S','He was lonely.','shy'],['A','He was? Or you were?','teasing'],['S','...Both of us.','flustered']]]}};
+// what Seren calls down, and what Amar calls back
+export const CALLS=[['Amar! Are you still in one piece?','All of me is still here, habibi! All of it is yours!'],['I found your other glove! It has a hole! So does my heart!','Keep it safe! And the glove, too!'],['Do you want tea later? Say yes!','Yes! A thousand times! With honey!'],['The cub misses you! Only the cub! ...Not only the cub!','Tell the cub I love it! Not only the cub!'],['It is so quiet up here! Boast a little!','I am ten times more handsome in the dark! A pity you cannot see it!'],['I am sitting on the stairs! Just so you know where I am!','Stay there! I will be up before you can miss me twice!']];
+export const OWN={pile:{S:['(One more for the kitchen basket.)','(He will be surprised how much I carried.)','Thank you, little reeds.'],A:['Good wood. It fell for me at once.','A sultan with an axe. The painters should see this.']},weave:{S:['(Over, under, over... and one for him.)','(My fingers know this by themselves.)']}};
+export const CLOSE={send:['It is too late to send him today. Tomorrow, after breakfast.','If he went now, I would only stand here until five. Tomorrow.'],call:['"Amar! Half an hour more, then you are mine!"','"Amar, the sun is turning gold! Come up soon!"','"Amar, I am already putting the tea on! Come up soon!"'],shut:['After five I belong to Seren. It is a law. He wrote it, and I signed it.','The stones can wait until tomorrow. He cannot, and neither can I.','Closed. By order of someone with pink hair tips.']};

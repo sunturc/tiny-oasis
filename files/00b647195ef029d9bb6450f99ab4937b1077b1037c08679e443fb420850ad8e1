@@ -1,0 +1,126 @@
+// The words that belong to the rooms. [who, line, face]
+export const ME={A:0,S:1},BATHY={A:-1.72,S:-1.02};
+// the first look into each room
+export const FIRST={
+ hall:[['S','Amar... this is only the hallway?','surprised'],['A','A small one, habibi. I used to lose ambassadors in the big one.','teasing'],['S','The fountain is asleep in here, too.','sad'],['A','Then we wake it together. Later. First, sit on a throne.','happy']],
+ kitchen:[['S','Oh, look at the oven! Somebody kept it so nice.','happy'],['A','So this is where food comes from. I always wondered.','surprised'],['S','You have never been in a kitchen?','surprised'],['A','I was told it was dangerous. Now I see why. You look very good in here.','lovestruck']],
+ bath:[['S','A whole pool, only for washing?','surprised'],['A','In the capital mine had a small island.'],['S','The pipe is dry. We have to fill it by hand.','worried'],['A','I carry the buckets. You carry the rose petals.','teasing']],
+ library:[['S','So many books. Amar, have you read all of these?','surprised'],['A','I have been read to by all of these.','teasing'],['S','Then I will read to you now.','shy'],['A','I was hoping you would say that since I bought the first one.','lovestruck']],
+ dress:[['S','These are all clothes? For one person?','surprised'],['A','For two, now. The left half is yours, habibi.','lovestruck'],['S','I only need one robe.','flustered'],['A','Yes. But I need to see you in all of them.','teasing']]};
+// sitting down
+export const SIT={
+ throne:{A:[
+  [['A','Sit, habibi. That one was made for somebody I had not met yet.','lovestruck'],['S','My feet do not touch the floor.','flustered'],['A','Excellent. Then you cannot leave.','teasing']],
+  [['A','Bring in the first visitor!'],['S','It is the cub, Amar.','happy'],['A','Its request is granted.','laughing']]],
+ S:[
+  [['S','May I really sit here?','shy'],['A','It has been waiting for you longer than I have.','lovestruck'],['S','It is very soft. And very far from you.','sad']],
+  [['S','You sit like a real sultan.','shy'],['A','I am a real sultan.','surprised'],['S','I know. I only like to say it.','flustered']]]},
+ board:{A:[
+  [['A','I have never lost this game.'],['S','Who did you play against?','surprised'],['A','People I was paying.','teasing']],
+  [['A','White or black, habibi?'],['S','I take the pink ones. They are prettier.','happy']]],
+ S:[
+  [['S','You left the game in the middle. It is still your turn.','happy'],['A','I was hoping you had forgotten. I am losing.','worried']],
+  [['S','If I win, you carry me to bed.','shy'],['A','And if I win?','teasing'],['S','...You also carry me to bed.','flustered']]]},
+ bench:{A:[[['A','Come here. The cushions are from three kingdoms, and you are better than all of them.','teasing'],['S','Then use me as a cushion.','shy']],[['A','Put your feet up. That is a royal order.'],['S','On your knees? My sultan!','embarrassed']]],
+ S:[[['S','Sit with me a little. You walk so much, Amar.','worried'],['A','I walk to wherever you are. It is not my fault.','teasing']],[['S','I kept this side warm for you.','shy'],['A','You have been here for one minute.','surprised'],['S','I am very warm.','flustered']]]},
+ nook:{A:[[['A','Read to me, habibi. The one with the pirate.'],['S','You fall asleep every time he finds the treasure.','happy'],['A','I found mine. The ending does not interest me.','lovestruck']],[['A','I will read today. ...This word is very long.','surprised'],['S','That is two words, Amar. You are holding it sideways.','laughing']]],
+ S:[[['S','Come under the blanket. I will read you a chapter.','lovestruck'],['A','Only one?','sad'],['S','One. ...And then one more, if you put your head here.','shy']],[['S','This one is a love story.','shy'],['A','Is it about us?','teasing'],['S','No. They only hold hands on the last page.','flustered']]]}};
+export const MORE={
+ throne:[
+  [['A','What is the next matter of state?'],['S','We are out of dates.','worried'],['A','This is a disaster. Send everyone.','surprised']],
+  [['S','I hereby order you to drink more water.','happy'],['A','You have been on that throne for one minute.','laughing'],['S','And already the land is healthier.','happy']],
+  [['A','The court finds you guilty, habibi.'],['S','Of what?','surprised'],['A','Look at you. Of that.','teasing']],
+  [['S','It is so far from here to there.','shy'],['A','Shall I have the thrones moved together?'],['S','Yours is wide enough for two.','flustered']]],
+ board:[
+  [['A','I move my camel here.'],['S','That is a horse, Amar. And it was mine.','laughing']],
+  [['S','You are not looking at the board.','flustered'],['A','I found something better to look at.','teasing']],
+  [['A','You are winning.','surprised'],['S','Do you want me to stop?','shy'],['A','Never. It suits you terribly well.','lovestruck']],
+  [['S','You let me take that one.','happy'],['A','I would never. I am simply bad at it.','teasing']]],
+ nook:[
+  [['S','"...and the two of them were never cold again."','happy'],['A','Read that line once more.','sleepy']],
+  [['A','What does this chapter say?'],['S','That the tall one should kiss the other one.','flustered'],['A','A very good book.','teasing']],
+  [['S','You are not listening.','happy'],['A','I am listening to your voice. I did not hear a single word.','lovestruck']],
+  [['A','The hero is brave and handsome. I know the feeling.','proud'],['S','The hero is a donkey, Amar.','laughing'],['A','A brave one.']]]};
+MORE.bench=[
+ [['A','Ask me how rich I am.','teasing'],['S','How rich are you?','happy'],['A','You are holding my hand. Count it yourself.','lovestruck']],
+ [['S','When it is quiet like this I can hear your heart.','shy'],['A','What does it say?'],['S','That you did not eat breakfast.','worried']],
+ [['S','You have sand in your eyebrows.','happy'],['A','They are white. It is snow, habibi.','teasing']],
+ [['A','I once had a carpet that could fly. I sold it.'],['S','Why?','surprised'],['A','It only had room for one.','lovestruck']]];
+export const BASIN=[
+ [['S','It is dry in here, too. I put a few petals in, so it is not so sad.','happy'],['A','I have never been so jealous of a bowl.','jealous']],
+ [['A','The water must come from somewhere. It has only forgotten the way.'],['S','Then somewhere under the sand it is still running.','surprised']],
+ [['S','When it runs again, I want to put my feet in.','shy'],['A','I shall have it warmed. With fire. And poems.','teasing']]];
+// the box on the top shelf. Seren cannot reach it, and Amar would rather talk about something else
+export const BOX=[
+ [['S','What is in the box up there, Amar?','surprised'],['A','Taxes, habibi. Very old, very dull taxes.','worried'],['S','You keep taxes in a pink box?','surprised'],['A','They were pink taxes.','teasing']],
+ [['S','I could reach it if I stood on two books.','happy'],['A','Not those books. Those are load-bearing books.','worried'],['S','...You are being strange, my sultan.','happy']],
+ [['A','Do not look at the box. Look at me. I am right here, and I am free.','teasing'],['S','I am looking at you.','flustered'],['A','Good. Keep doing that.','lovestruck']]];
+export const SCOPE={
+ night:[[['S','That star is all alone.','lonely'],['A','It is not. Look a little to the left.','lovestruck'],['S','Oh. There is a second one, very close.','shy']],[['A','I once owned a star. On paper.'],['S','Which one?','surprised'],['A','I gave it back. It was only the second brightest thing in the room.','teasing']]],
+ day:[[['A','I can see as far as the pass. Nobody is coming. Wonderful.','calm'],['S','Do you miss visitors?','worried'],['A','Miss whom? I have already turned it around to look at you.','teasing']],[['S','There is a caravan, very small and far away.','happy'],['A','Wave. They cannot see us, but it is polite.']]]};
+export const MIRROR=[
+ [['A','Look at that. Somebody should make a coin of it.','teasing'],['S','They already did, Amar. Three.','happy']],
+ [['A','Which side is my better one?'],['S','The one that is facing me.','shy'],['A','...Say that again, slowly.','lovestruck']],
+ [['S','We look nice together.','shy'],['A','We look like a painting that nobody can afford.','teasing']],
+ [['S','Your collar is crooked. Bend down. There.','happy'],['A','It was straight. I made it crooked.','teasing'],['S','I know. I was going to fix it anyway.','flustered']]];
+export const OVEN=[
+ [['S','The bread needs a little longer.','happy'],['A','I have waited for treaties. I have never waited for anything this hard.','worried']],
+ [['A','It smells like you in the morning.','lovestruck'],['S','Like flour?','laughing'],['A','Like home, habibi.','content']],
+ [['S','Careful, it is hot. Stand behind me.','worried'],['A','I am twice your size.','laughing'],['S','Then stand behind me twice.','happy']]];
+export const JEWELS=[
+ [['A','Hold still. These were waiting for a neck like yours.','teasing'],['S','They are cold! ...Your hands are warm.','flustered']],
+ [['S','This one is heavier than the cub.','surprised'],['A','That is the small one. For breakfast.','teasing']],
+ [['S','I like this little shell best.','happy'],['A','It is the only thing here that cost nothing.','surprised'],['S','You picked it up for me on our walk.','shy']]];
+export const COOK=[
+ [['S','You stir, I pour. Slowly, Amar.','happy'],['A','I am stirring with the strength of ten men.'],['S','I can see that. It is on the ceiling.','laughing']],
+ [['A','There is flour on your nose.','teasing'],['S','Where? Here?','flustered'],['A','Now there is more of it. Do not wipe it. I like it.','lovestruck']],
+ [['S','A pinch of this. No, a small pinch.','worried'],['A','This is my small pinch, habibi. I have big hands.','teasing'],['S','...I know. I noticed them.','flustered']],
+ [['A','What does this spoon do?'],['S','That is a rolling pin.','laughing'],['A','A spoon with ambition. I respect it.','teasing']]];
+export const BATH0={A:[[['A','I carried forty buckets, habibi. My arms demand a reward.','proud'],['S','They look... very strong now.','flustered']],[['A','The water is ready. So am I.','teasing'],['S','Close your eyes until I am in!','flustered']]],
+ S:[[['S','The water is still warm. Will you come in with me?','shy'],['A','I was in the water before you finished the sentence.','teasing']],[['S','You worked so hard today. Let me wash your hair.','happy'],['A','I shall work harder every day.','lovestruck']]]};
+export const BATH=[
+ [['S','Turn around. I will wash your hair.','happy'],['A','Nobody has done that since I was five.','sleepy'],['S','Then nobody did it properly. Head back.','happy']],
+ [['A','There is a camel in our bath.'],['S','It is made of brass. It keeps us company.','happy'],['A','It is looking at you. I shall have a word with it.','teasing']],
+ [['S','You are taking up the whole pool, Amar.','laughing'],['A','Come over here, then. There is room on this side.','teasing'],['S','...That is not a side. That is you.','flustered']],
+ [['A','My fingers look like old dates.','surprised'],['S','I would still hold them.','shy'],['A','Then we stay in until morning.','lovestruck']],
+ [['S','A petal is stuck on your cheek.','happy'],['A','Take it off with whatever you have at hand.','teasing'],['S','My hands are under water.','flustered'],['A','What a pity. Think of something.','lovestruck']]];
+export const BATH1=[['S','I smell like roses now.','happy'],['A','You always did. Now the roses can tell, too.','lovestruck']];
+export const DRESS={A:[
+  [['A','Well? Be honest. Or be dazzled. Both are accepted.','teasing'],['S','You... could wear that more often.','flustered']],
+  [['A','I had forgotten I own this.'],['S','You own a room full of things you forgot.','happy'],['A','I have never forgotten what you wore.','lovestruck']],
+  [['S','It fits you so well. Turn around once.','shy'],['A','Once? I had planned on three times.','teasing']]],
+ S:[
+  [['S','Is it too much?','shy'],['A','It is exactly enough. I need to sit down.','lovestruck']],
+  [['A','Turn around, my moon. Slowly. The desert is watching.','teasing'],['S','The desert is not in here, Amar.','flustered']],
+  [['S','The sleeves are so soft. Feel.','happy'],['A','I am feeling. I may need to keep feeling for a while.','teasing']]]};
+// the season clothes: a word about each season, and what they say when Seren has made one
+export const SEASON=['For the season when everything flowers.','For the days when even the sand wants shade.','For the weeks of wheat and pomegranates.','For the cold, clear nights.'];
+export const WOVEN={
+ blossom:{A:[['S','Every flower is sewn by hand. I counted them twice.','shy'],['A','I own a cape with real rubies. I will never wear it again.','lovestruck'],['S','Amar. The rubies.','flustered']],
+  S:[['S','It turns when I turn. Look.','happy'],['A','The garden has been trying all spring to look like this. Someone should tell it to give up.','lovestruck']]},
+ sun:{A:[['S','No sleeves to speak of. You will be cooler.','happy'],['A','My arms thank you. So will everyone who gets to see them.','proud'],['S','...I could still add sleeves.','pouting']],
+  S:[['S','It is like the one I used to dance in. Is it too much?','shy'],['A','It is exactly enough. I only need a wall to lean on.','lovestruck']]},
+ harvest:{A:[['S','The wheat goes all the way across your back.','happy'],['A','So the field follows me now. Finally it understands who its sultan is.','proud']],
+  S:[['S','I sewed on one pomegranate for every time you made me laugh. This week.','shy'],['A','Habibi, by next week you will need a longer robe.','lovestruck']]},
+ star:{A:[['A','You put the night sky on me.','lovestruck'],['S','Only the part we can see from the terrace.','shy'],['A','Then I am wearing our terrace. Good. It is the best room I own.','happy']],
+  S:[['S','It is so soft. I may never take it off.','happy'],['A','That is a very serious thing to say to me, habibi.','teasing'],['S','Amar!','flustered']]}};
+export const GIFT=[['S','Amar, wait. Close your eyes.','shy'],['A','They are closed. Mostly.','teasing'],['S','I made it while you were down there. Now look.','happy']];
+export const WOVENSOLO={A:[['S','(He comes home covered in dust, and this is waiting for him. I want to see his face.)','happy']],S:[['S','(It fits. I will stand exactly here until he comes home.)','shy']]};
+// said alone, going about the day
+export const OWN={A:{
+  throne:['My back has missed this chair. The chair has missed me more.','I declare today a good day. So it is written.'],bench:['I am waiting for nobody in particular. He has pink hair.'],basin:['Run, water. That is an order. ...Very well, tomorrow.'],bed:['Who made this bed so well? I know who. I know.'],shutter:['The desert is still there. I counted it.'],
+  oven:['This oven is hotter than my cousin\'s temper.','I am guarding the bread. From myself.'],dough:['I am cooking. Nobody tell the ministers.','It is flat now. I believe that is correct.'],jars:['Cinnamon. Or gunpowder. One of them.'],
+  read:['Page one. Excellent. I have earned a nap.','This book has no pictures of me.'],shelf:['Nothing up here. Nothing at all. Only taxes.'],desk:['Dear brothers. The weather is fine. Do not visit.','I am signing things. They are drawings of the cub.'],scope:['I see the horizon. It is where I left it.'],
+  pool:['I shall fill it again tomorrow. For him, not for me. Also for me.'],towels:['These are soft. I shall tax them.'],mirror:['Good. Still handsome.','From this side, too. Remarkable.'],robes:['Black, black, black with gold. A man of many colors.'],jewels:['This ruby could buy a city. It would look better on his ear.']},
+ S:{throne:['I am only dusting it. Sitting down helps with the dusting.','If Amar sees me here he will bow. ...I hope he sees me.'],bench:['Just a moment. The cushions smell like him.'],basin:['I put new petals in. There, there.'],bed:['His pillow goes on this side. Closer. A little closer.'],shutter:['The wind left some sand again. I will sweep it later.'],
+  oven:['Almost done. He likes the crust dark.','Mmh. Warm.'],dough:['A little salt. A little honey. A lot of honey, it is for Amar.','Humm, hmm... fold, and turn, and fold.'],jars:['Mint, rose, cumin. And his secret sweets. I counted them. He knows.'],
+  read:['Only until the end of this chapter.','"And he lifted him up with one arm..." Oh. Oh my.'],shelf:['Somebody put this one back upside down. Amar.'],desk:['I practiced writing his name. Forty times.'],scope:['The stars look so close. Like freckles.'],
+  pool:['Still warm. ...I should ask him. I will ask him. Later.'],towels:['Folded in three, the way he likes. He never noticed. That is all right.'],mirror:['Is my hair all right? It is only Amar. That is why I am asking.'],robes:['This one still smells like the festival. I will wear it when he least expects it.'],jewels:['It sparkles so much. I will only look.']}};
+// small talk in each room
+export const IDLE={
+ hall:[['A','Shout something. It comes back twice.'],['S','It is nice and cool in here.','happy'],['A','I learned to walk in a hall like this. I fell very expensively.','teasing'],['S','I like our footsteps in here. Yours, then mine.','shy']],
+ kitchen:[['S','Are you hungry? You look hungry.','worried'],['A','I stole a date. I regret nothing.','teasing'],['S','Wash your hands first, Amar.','happy'],['A','In here you give the orders. I like it in here.','lovestruck']],
+ bath:[['S','It smells of roses and soap. My two favorite things. Three, with you.','shy'],['A','I look good in steam. Everyone says so.','teasing'],['A','The camel floats better than I do.'],['S','I will warm a towel for you.','happy']],
+ library:[['S','Shh. The books are sleeping.','happy'],['A','I know this one by heart. The cover.','teasing'],['S','It is so quiet that I can hear you smile.','shy'],['A','Somewhere in here is a map to my other palaces.']],
+ dress:[['A','Wear the pink one. Or the other pink one.','teasing'],['S','I tried on your coat yesterday. It has a room for each arm.','flustered'],['S','Shall I brush your collar? Stand still.','happy'],['A','Clothes make the man. I made the clothes. Well, I paid for them.','teasing']],
+ bed:[['S','I aired the blankets. They smell of sun.','happy'],['A','The bed is calling us. I hear it clearly.','teasing']]};

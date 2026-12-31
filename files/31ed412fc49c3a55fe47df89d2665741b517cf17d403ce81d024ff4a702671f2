@@ -1,0 +1,47 @@
+// The terrace on the palace roof: up the stairs in the great hall, breakfast under the roses, a carpet for the stars, and the view.
+// Upstairs the floor is at zero and the whole world hangs LIFT lower, so walking, sitting and tapping stay as they are.
+import {RX,inRoom,addPlace,where as here} from './room.js';
+import {loadKit} from './kits.js';
+import * as T from 'three';
+import {flat,round,above} from './flat.js';
+import * as X from './terrace-lines.js';
+import {makeBehind} from './behind.js';
+import kit from './kit-clay.js';
+export const LIFT=5.34,HUT=[17.5,-37.4],UPDOOR=[20.2,-37.4],STAIR=inRoom('hall',-6.35,-6.75);
+const BED=[26.4,-27.3],TABLE=[22.3,-28.4],SKY=[21.6,-33.4],SCOPE=[28.9,-34.6],hyp=Math.hypot;
+const c=[[0,-21.7,3.3],[-12.2,-23,1.75],[12.2,-23,1.75],[-25.3,-23,1.75],[-25,-33,3.0],[17.7,-28.4,1.35],[-17.7,-28.4,1.35],[18.8,-21.9,1.3],[-18.8,-21.9,1.3],[5.7,-21.8,1.3],[-5.7,-21.8,1.3],[31.6,-21.6,1.6],[-31.6,-21.6,1.6],[...TABLE,1.0],[...SCOPE,.95],
+ ...[-1,1].map(q=>[BED[0]+q*3,BED[1]+1.7,.3])],
+ b=[{x0:-18.4,x1:18.4,z0:-45,z1:-27.6},{x0:HUT[0]-2,x1:HUT[0]+1.85,z0:HUT[1]-2.6,z1:HUT[1]+2.6},{x0:BED[0]-3.3,x1:BED[0]+3.3,z0:BED[1]-1.1,z1:BED[1]+.75},{x0:29.75,x1:32,z0:-32.9,z1:-25.9}];
+addPlace('up',{c,b,r:{x0:-30.9,x1:30.9,z0:-42.7,z1:-22.35}});
+// one seat for two under the roses, looking out over the courtyard and the garden; and one on the star carpet
+const seat=([x,z],y,d,id,t)=>({x,at:z,p:{A:[x+.82,z],S:[x-.86,z]},f:{A:[x+.95,z+d],S:[x-1.0,z+d]},yaw:{A:-.75,S:.75},turn:Math.PI-.5,y,up:id,ask:t});
+export const DAYBED=seat([BED[0],BED[1]-.12],-.39,1.75,'bed'),CARPET=seat([SKY[0],SKY[1]-.35],-.71,2.9,'sky');
+// the way back inside: a double door of cedar boards with brass on it, closing the arch of the little stair house, and a step in front of it
+function stairDoor(W){const o=new T.Group(),R=1.13,Y=2.12,up=x=>Y+Math.sqrt(Math.max(.02,R*R-x*x)),V=(w,h,d,b=.02)=>{const s=new T.Shape([[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]].map(p=>new T.Vector2(...p)));return new T.ExtrudeGeometry(s,{depth:d,bevelSize:b,bevelThickness:b,bevelSegments:2})},add=(g,c,x=0,y=0,z=0,rz=0)=>{const m=new T.Mesh(g,W.clay({color:c}));m.position.set(x,y,z);m.rotation.z=rz;m.userData.solid=1;o.add(m);return m},N=3,w=R/N;
+ for(const s of[-1,1])for(let i=0;i<N;i++){const a=i*w+.025,b=(i+1)*w-.025,p=[[a,.03]];p.push([b,.03]);for(let k=0;k<=8;k++){const x=b+(a-b)*k/8;p.push([x,up(x)-.03])}add(new T.ExtrudeGeometry(new T.Shape((s<0?p.map(([x,y])=>[-x,y]):p).map(q=>new T.Vector2(...q))),{depth:.09,bevelSize:.022,bevelThickness:.025,bevelSegments:2}),i%2?'#9a5a31':'#a8653a')}
+ for(const s of[-1,1]){for(const y of[.62,1.98])add(V(.86,.13,.03),'#e2a33b',s*.56,y,.12);for(const y of[.62,1.98])for(const x of[.24,.56,.88])add(new T.SphereGeometry(.05,12,8),'#f3c766',s*x,y,.175);add(new T.SphereGeometry(.075,14,10),'#e2a33b',s*.17,1.42,.15);add(new T.TorusGeometry(.12,.026,8,22),'#f3c766',s*.17,1.30,.19)}
+ add(new T.CircleGeometry(R+.22,28),'#4a2a1c',0,Y,.03);add(new T.PlaneGeometry(2*R+.44,Y),'#4a2a1c',0,Y/2,.03);return o}
+function stepShape(kx=1,kz=1){const w=.86*kx,d=1.55*kz,r=.22,s=new T.Shape();s.moveTo(-w+r,-d);s.lineTo(w-r,-d);s.quadraticCurveTo(w,-d,w,-d+r);s.lineTo(w,d-r);s.quadraticCurveTo(w,d,w-r,d);s.lineTo(-w+r,d);s.quadraticCurveTo(-w,d,-w,d-r);s.lineTo(-w,-d+r);s.quadraticCurveTo(-w,-d,-w+r,-d);return new T.ExtrudeGeometry(s,{depth:.07,bevelSize:.03,bevelThickness:.03,bevelSegments:2})}
+export function makeTerrace(g,q){const{pos,st,W,room,lines,draw,puff,top,wait,mood,ch}=g,D=()=>q.D,near=(k,p,r)=>hyp(pos(k).x-p[0],pos(k).z-p[1])<r,root=new T.Group();root.position.y=LIFT;W.root.add(root);let K=null;const behind=makeBehind(W,kit);
+ const put=(n,x,z,ry=0,s=1)=>{const m=new T.Mesh(K.geos[n],K.out);m.position.set(x,.012,z);m.rotation.y=ry;m.scale.setScalar(s);root.add(m);if(!/hut|pergola|lampline/.test(n))small.push(m);return m},small=[];
+ const ready=loadKit('terrace',W).then(k=>{K=k;{const f=flat(W,'terr-floor.webp',11.8,12.4,.05);f.position.set(24.7,.012,-31.2);root.add(f);small.push(f)}put('stairhut',...HUT,Math.PI/2);{const d=stairDoor(W);d.position.set(HUT[0]+1.73,0,HUT[1]);d.rotation.y=Math.PI/2;root.add(d);small.push(d);const s=new T.Mesh(stepShape(),W.clay({color:'#1f8f84'})),s2=new T.Mesh(stepShape(.86,.80),W.clay({color:'#f1dfba'}));for(const[m,y]of[[s,.0],[s2,.035]]){m.position.set(HUT[0]+2.62,y,HUT[1]);m.rotation.x=-Math.PI/2;m.userData.solid=1;root.add(m);small.push(m)}}put('pergola',...BED,0);put('daybed',...BED,0).material=W.clay({map:K.map},2);put('breakfast',...TABLE,.4,.92);K.geos.skybed=above(K.geos.skybed,.2);put('skybed',...SKY,0);{const c=round(W,'star-carpet.webp',2.5,.10);c.position.set(SKY[0],.03,SKY[1]);root.add(c);small.push(c)}
+  put('planterL',30.35,-29.4,-Math.PI/2).scale.set(1.9,1,.8);put('lampline',24.7,-22.35);
+  room.loadMore().then(()=>{const m=new T.Mesh(K.geos.stairarch,room.parts.hall?inM:K.mat);inM.map=K.map;inM.needsUpdate=true;m.position.set(-6.35,0,-8+.55);room.parts.hall.o.add(m)});loadKit('season',W).then(k=>{const m=new T.Mesh(k.geos.telescope,k.out);m.position.set(SCOPE[0],.02,SCOPE[1]);m.rotation.y=2.6-Math.PI;root.add(m);small.push(m)})}).catch(e=>console.warn('terrace',e));const inM=new T.MeshBasicMaterial();
+ const hour=q.hour,night=()=>hour()>=19.2||hour()<6,rows=()=>night()?'night':hour()<11.5?'morning':hour()>=16.8?'evening':'day';
+ // what they talk about up here, by the hour
+ async function sit(s){const first=!D().ev.up_;await g.sitDown(s,draw('up-'+s.up+rows(),X.SIT[s.up][rows()]||X.SIT[s.up].day));if(!st.sit)return;q.did('up_');q.did('seat');if(s.up=='sky'&&night()){puff('star',top('S'),6);q.did('stars')}q.first('terrace')}
+ async function breakfast(){st.busy=1;await q.gather();g.dropHands();st.busy=0;await g.sitDown(DAYBED,null);st.busy=1;for(const k of'AS'){ch[k].setPose('both');ch[k].hold(q.icon(k=='A'?'herbbread':'teacup'))}q.snd.tea();await lines(draw('upbreak',X.BREAKFAST));puff('heart',top('S'),4);for(const k of'AS'){ch[k].hold(null);ch[k].setPose('rest')}D().upEat=D().day;st.busy=0;q.did('upbreak');q.first('upbreak');q.save()}
+ async function view(){st.busy=1;await q.gather();ch.A.wantYaw=-.35;ch.S.wantYaw=.35;mood('S','happy',5);await lines(draw('upview'+rows(),X.VIEW[rows()]));puff('heart',top(st.me=='A'?'S':'A'),2);st.busy=0;q.did('view')}
+ async function scope(){st.busy=1;await q.gather();const k=st.me;ch[k].setPose('hold');g.face(k,{x:SCOPE[0],z:SCOPE[1]});await lines(draw('upscope'+(night()?'N':'D'),night()?X.SCOPE.night:X.SCOPE.day));ch[k].setPose('rest');st.busy=0}
+ function option(k){if(near(k,UPDOOR,1.9))return['Go down the stairs',()=>q.travel('in'),'walk'];
+  if(near(k,[TABLE[0],TABLE[1]],2.1)&&D().upEat!=D().day&&hour()>=6&&hour()<12)return['Have breakfast here',breakfast,'herbbread'];
+  if(near(k,[BED[0],BED[1]+1.6],2.7)||near(k,[BED[0],BED[1]-1.6],2.2))return['Sit under the roses',()=>sit(DAYBED),'couch'];
+  if(near(k,SCOPE,1.9))return['Look through the telescope',scope,'telescope'];
+  if(near(k,SKY,3.1))return[night()?'Watch the stars':'Sit on the star carpet',()=>sit(CARPET),'star'];
+  if(pos(k).z>-24.6||pos(k).x>29.1&&pos(k).z>-26||pos(k).x<-29)return['Look at the view',view,'sun'];
+  if(pos(k).x<-19)return['Look around',async()=>{st.busy=1;await q.gather();await lines(draw('upwest',X.WEST));st.busy=0},'trowel'];return null}
+ // the stairs, seen from the hall
+ const stairs=k=>K&&near(k,STAIR,1.35)?['Go up to the terrace',()=>q.travel('up'),'sun']:null;
+ const spots=k=>{const o=(s)=>({p:s.p[k],y:s.y,yaw:s.yaw[k],out:s.f[k]}),J=[[1.6,{id:'upbed',x:DAYBED.f[k][0],z:DAYBED.f[k][1],dur:18,sit:o(DAYBED)}],[night()?2:1,{id:'upsky',x:CARPET.f[k][0],z:CARPET.f[k][1],dur:18,sit:o(CARPET)}],[1.3,{id:'upview',x:k=='A'?20.6:19.9,z:-23.4,dur:10,yaw:0}],[.8,{id:'upscope',x:SCOPE[0]-1.2,z:SCOPE[1]-.9,dur:9,yaw:.9,pose:'hold'}],[k=='S'?1.4:.4,{id:'upplant',x:28.9,z:-30,dur:9,yaw:1.4,pose:'both'}]];return st.sit?J.filter(j=>!j[1].sit):J};
+ let said=0;function tick(){/* from the courtyard only the tall things can be seen */const v=here=='up';for(const m of small)m.visible=v;behind.tick(v);if(!v)return;if(!said&&!st.busy&&!g.talking()&&q.gap()<9&&!D().said.includes('up0')){said=1;D().said.push('up0');st.busy=1;lines(X.FIRST).then(()=>{st.busy=0;q.save()})}}
+ return{ready,option,stairs,spots,tick,own:(k,id)=>X.OWN[k][id],idle:X.IDLE,breakfast,sit,get K(){return K},root}}

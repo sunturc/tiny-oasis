@@ -1,0 +1,9 @@
+// What a card from Zohra or a thing from Babak still does on the following days. D is the save; everything of the caravan stands in D.trip.
+const T=D=>D?.trip||{};
+export const card=(D,k,after=0)=>{const c=T(D).card;return!!c&&c.k==k&&D.day==c.d+after};
+// the Coins: what is sold on the day after brings a fifth more
+export const sold=(D,n)=>card(D,'coin',1)?Math.round(n*1.2):n;
+// the Lantern: the cave gives more on the day after
+export const found=(D,n)=>card(D,'lantern',1)&&n>0?n+(Math.random()<Math.min(1,n*.4)?Math.max(1,Math.round(n*.4)):0):n;
+// the Sun: one day more for every plant in the night after
+export const sun=D=>card(D,'sun')?1:0;

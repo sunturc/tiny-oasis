@@ -1,0 +1,16 @@
+// The weather of each season (the maker, 31 December: rain falls often in Blossom and in Star). Sun: dry, with sandstorms in the evening. Harvest: mild.
+// Two lists for each season take turns from year to year. Kept clear: day 14 (the festival), and the market hours of days 4, 8 and 12.
+// r + number: rain at that hour of the list below. s: a sandstorm in the evening. Hours for rain from 18:00 on close the night bazaar, which then moves
+export const RAINS=[[13,16],[9,12],[11,14.5],[6.4,9],[15,18],[20,23.4],[8.5,17],[4,7.4]];
+const T=[
+ ['r1 r0 . r7 r6 . r5 r7 . r4 . r7 r1 .','r0 . r2 r7 . r4 . r7 r5 . r1 r7 r0 .'],
+ ['. . s . . r2 . . s . . . s .','. s . . . . s . . r3 . . s .'],
+ ['r3 . . . r0 . . . s . r1 . . .','. r1 . . . . s . . r3 . . r0 .'],
+ ['r0 . r6 r7 r1 . . r7 r2 r5 s r7 r0 .','. r2 r1 r7 r6 . . r7 r4 . r5 r7 r1 .']].map(q=>q.map(l=>l.split(' ')));
+const H=n=>Math.round(n*60);
+// d: the day of the game, s0: the first day of the seasons, or nothing before they begin
+export function weatherOf(d,s0){
+ // the first days: one sandstorm, and now and then a shower
+ if(d==3)return['storm',H(17.4),H(21)];if(d<4)return null;
+ if(!s0||d<s0){if(d>6&&d%5==3)return['storm',H(17.4),H(21)];return d%2==0||d%5==2?['rain',...RAINS[(d*5>>1)%6].map(H)]:null}
+ const y=d-s0,n=Math.floor(y/14),w=T[n%4][Math.floor(n/4)%2][y%14];return w=='.'?null:w=='s'?['storm',H(17.4),H(21)]:['rain',...RAINS[+w[1]].map(H)]}

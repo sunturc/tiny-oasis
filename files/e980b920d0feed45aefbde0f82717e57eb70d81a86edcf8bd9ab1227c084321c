@@ -1,0 +1,228 @@
+// The words of the first season, Blossom: cooking, the bazaar, the spring, the album, the Rose Bath, and what they think but do not say.
+// [who, line, face]. A line in ( ) is a private thought: only the one you play can hear it.
+// Seren says "Amar" and "my sultan"; Amar says "habibi", the grand names only when he flirts.
+export const GOODS={mint:'Mint',rose:'Roses',wheat:'Wheat',meat:'Meat',milk:'Milk',honey:'Honey',apple:'Apples',peach:'Peaches',pomegranate:'Pomegranates',orange:'Oranges',melon:'Melon',fish:'Fish',egg:'Eggs',wool:'Wool'};
+export const EGGS=['kuku','khagineh','eggtarts','noodles'];
+// ---------- the kitchen. m: what goes in, t: what it is like (guests at the stall ask for that), f: whose favorite
+export const DISH={
+ // with eggs from the own hens: two from his homeland, two from Seren's
+ kuku:{n:'Herb omelette',i:'kuku',m:{egg:1,mint:1},t:['fresh','filling'],f:'A',d:'Kuku, the way it is made where Amar comes from. More green than egg.',
+  L:[['A','Kuku. My nurse made this on the first day of spring.','surprised'],['S','I asked the caravan how it is done. Is it right?','worried'],['A','It is exactly right. I am six years old and I have stolen the middle piece.','lovestruck'],['S','Then I turn around now, and I see nothing.','happy']]},
+ khagineh:{n:'Honey omelette',i:'khagineh',m:{egg:1,honey:1},t:['sweet','warm'],d:'Khagineh. An omelette that decided to be a dessert.',
+  L:[['S','An egg. With honey. For breakfast.','surprised'],['A','A royal secret, habibi. We do not tell the other kingdoms.','teasing'],['S','...Is there more of the secret?','shy'],['A','For you there is always more of the secret.','lovestruck']]},
+ eggtarts:{n:'Egg tarts',i:'eggtarts',m:{egg:1,milk:1},t:['sweet','pretty'],f:'S',d:'Small and golden, from the city where Seren grew up. Best while they still wobble.',
+  L:[['S','There was a stall beside the bridge. I pressed my nose to the window every day.','happy'],['A','Did they give you one?'],['S','On my birthday. I ate it in eleven bites, so it would last.','shy'],['A','Take all of them. Take eleven bites each. I have all evening.','lovestruck']]},
+ noodles:{n:'Long life noodles',i:'noodles',m:{egg:1,wheat:1},t:['filling','warm'],d:'One bowl, one very long noodle. Nobody may cut it.',
+  L:[['S','You must not bite it off. The longer the noodle, the longer the life.','happy'],['A','And if two people start at the two ends?','teasing'],['S','That is not part of the tradition.','flustered'],['A','It is now. It ends in the middle, habibi.','lovestruck']]},
+ tea:{n:'Mint tea',i:'tea',m:{mint:1},t:['fresh','warm'],d:'One bunch of mint, two cups. Where everything started.'},
+ sherbet:{n:'Rose sherbet',i:'sherbet',m:{rose:2},t:['sweet','fresh','pretty'],f:'S',d:'Seren\'s favorite. Cold, pink, and gone in a minute.'},
+ lambmint:{n:'Lamb with mint',i:'lambmint',m:{mint:1,meat:1},t:['hearty','warm'],f:'A',d:'Slow, soft, and served with a leaf on top so it counts as a salad.',
+  L:[['S','Lamb with our own mint. I hope it is soft enough.','worried'],['A','Habibi. I have dined with emperors. They will hear about this lamb.','lovestruck'],['A','(I would marry him again for the sauce alone.)'],['S','You have sauce on your chin, my sultan.','happy'],['A','I am saving it.','teasing']]},
+ skewers:{n:'Honey skewers',i:'skewers',m:{meat:1,honey:1},t:['hearty','sweet'],f:'A',d:'Grilled meat with honey. Amar counts them. Out loud.',
+  L:[['A','Nine skewers. I shall eat eight and be generous about it.','teasing'],['S','I made nine because you always say eight.','happy'],['S','(He is so easy to feed. I could do this forever.)'],['A','You know me terribly well.','lovestruck'],['S','It is my favorite subject.','shy']]},
+ stuffed:{n:'Stuffed bread',i:'stuffed',m:{wheat:1,meat:1},t:['hearty','filling','warm'],f:'A',d:'Our own wheat outside, everything good inside.',
+  L:[['S','Careful, it is hot inside.','worried'],['A','So am I, and you never warn anyone.','teasing'],['S','AMAR.','flustered'],['A','(That one was not even planned.)'],['S','...Eat your bread.','flustered']]},
+ herbbread:{n:'Herb bread',i:'herbbread',m:{wheat:1,mint:1},t:['filling','fresh','warm'],d:'Flat, warm, and best torn in half for two.',
+  L:[['A','You tore it in half and gave me the big half.','surprised'],['S','You are the big half.','happy'],['A','...Nobody has ever said anything so beautiful to me.','lovestruck'],['S','(It was only about bread. Mostly.)']]},
+ baklava:{n:'Honey baklava',i:'baklava',m:{wheat:1,honey:1},t:['sweet','pretty'],d:'Forty thin layers. Amar counted again.',
+  L:[['A','In the capital there was a man who only made baklava.'],['S','Was his better than mine?','worried'],['A','He had gold leaf and four assistants. You have flour on your nose. You win.','lovestruck'],['S','I have WHAT on my nose?','flustered']]},
+ milkcake:{n:'Milk cake',i:'milkcake',m:{wheat:1,milk:1},t:['sweet','filling'],d:'As soft as a pillow. Somebody has tested both.',
+  L:[['S','It is very soft. You can press it with a finger.','happy'],['A','May I press you with a finger, to compare?','teasing'],['S','That is my CHEEK, Amar.','flustered'],['A','The cake is second. A close second.','teasing']]},
+ rosepudding:{n:'Rose pudding',i:'rosepudding',m:{rose:1,milk:1},t:['sweet','pretty'],f:'S',d:'It trembles a little. So does Seren when somebody feeds it to him.',
+  L:[['A','Open. It is my turn to do the spoon.','teasing'],['S','I can eat by myself, Amar.','flustered'],['A','Of course you can. Open.','teasing'],['S','(I am going to pretend I can never do it by myself.)'],['S','...Mm. One more.','shy']]},
+ delight:{n:'Rose delight',i:'delight',m:{rose:1,honey:1},t:['sweet','pretty'],f:'S',d:'Small pink cubes that stick to your fingers. That is the good part.',
+  L:[['S','It sticks to my fingers.','happy'],['A','Give me your hand. I am a very tidy man.','teasing'],['S','That is not how you clean a hand!','flustered'],['A','(It is exactly how.)']]},
+ mintyogurt:{n:'Mint yogurt',i:'mintyogurt',m:{mint:1,milk:1},t:['fresh'],d:'Cold and salty. The best thing in the desert at noon.',
+  L:[['S','You have a white mustache now.','laughing'],['A','I look distinguished. Like my grandfather, but beautiful.','teasing'],['S','Hold still. I will get it.','shy'],['A','Take the long way.','lovestruck']]},
+ honeymilk:{n:'Honey milk',i:'honeymilk',m:{milk:1,honey:1},t:['sweet','warm'],d:'For the evening. Whoever drinks it is asleep in ten minutes.',
+  L:[['S','My mother made this when I could not sleep.','happy'],['A','Can you not sleep, habibi?','worried'],['S','I sleep very well now. I only wanted you to know the taste.','shy'],['A','(He gave me a piece of when he was small. I will keep it somewhere safe.)']]},
+ sweettea:{n:'Sweet mint tea',i:'sweettea',m:{mint:1,honey:1},t:['sweet','warm','fresh'],d:'Mint tea for people who say they do not take honey.',
+  L:[['A','You put honey in it. I thought you take none.','surprised'],['S','Yours tasted nicer. I had to know why.','shy'],['A','It was the honey?'],['S','It was not only the honey.','flustered']]},
+ // from the orchard, the melon bed and the lake
+ peachtart:{n:'Peach tart',i:'peachtart',m:{peach:1,wheat:1},t:['sweet','pretty','filling'],f:'S',d:'Peaches in a circle, crust all around. Seren turns the plate before he cuts it.',
+  L:[['S','I laid the slices in a circle. It took a while.','happy'],['A','It is a sunrise. You have baked me a sunrise.','lovestruck'],['S','It is a tart, Amar.','shy'],['A','Then I shall eat it at dawn, too. For accuracy.','teasing']]},
+ candiedorange:{n:'Honey oranges',i:'candiedorange',m:{orange:1,honey:1},t:['sweet','pretty'],d:'Thin slices, slow honey. They shine like little windows.',
+  L:[['S','Hold one up to the light. You can see through it.','happy'],['A','I see you through it. Golden. It suits you.','fond'],['S','I am always gold, then, if you never put it down?','shy'],['A','(I will never put it down.)']]},
+ pomlamb:{n:'Lamb with pomegranate',i:'pomlamb',m:{pomegranate:1,meat:1},t:['hearty','warm','pretty'],f:'A',d:'A dish from Amar\'s home. It wants a whole afternoon and gets it.',
+  L:[['A','This is the smell of my mother\'s kitchen.','surprised'],['S','I asked the trader how they make it where you come from. Is it right?','worried'],['A','It is better than right. You asked.','lovestruck'],['S','(He has gone very quiet. He is taking a second plate, so it is a good quiet.)']]},
+ orangemint:{n:'Orange and mint salad',i:'orangemint',m:{orange:1,mint:1},t:['fresh','pretty'],d:'Cold oranges, torn mint. Ready in the time it takes to steal one slice.',
+  L:[['S','There were eight slices when I turned around.','surprised'],['A','There are seven now. One of them was needed elsewhere.','teasing'],['S','Your mouth is orange, my sultan.','laughing'],['A','Evidence is such an ugly word.','calm']]},
+ peachice:{n:'Peach ice cream',i:'peachice',m:{peach:1,milk:1},t:['sweet','fresh'],f:'S',d:'Two spoons, one cup. Nobody has ever asked for a second cup.',
+  L:[['A','I had snow brought down from the mountains for this, once.'],['S','And today?','surprised'],['A','Today you stirred it in the shade and hummed. It is far better.','lovestruck'],['S','Eat, it is melting. ...So am I.','flustered']]},
+ applecake:{n:'Apple cake',i:'applecake',m:{apple:1,wheat:1},t:['sweet','filling','warm'],d:'Warm, with honey running down the side. The whole palace knows when it is done.',
+  L:[['S','Wait until it is cool, please.','worried'],['A','I am waiting.','calm'],['S','You are holding a fork.','laughing'],['A','I am waiting with a fork.','teasing']]},
+ melonice:{n:'Iced melon',i:'melonice',m:{melon:1,mint:1},t:['fresh','sweet'],d:'Melon, mint and the last of the ice. For the hottest hour of the day.',
+  L:[['S','We grew this ourselves. All of it, from one little bag of seeds.','proud'],['A','I watered it once. I feel like a father.','lovestruck'],['S','You are eating it, Amar.','laughing'],['A','...A complicated father.','surprised']]},
+ herbfish:{n:'Fish with herbs',i:'herbfish',m:{fish:1,mint:1},t:['hearty','fresh'],d:'From the lake to the plate, with mint from our own bed.',
+  L:[['A','I caught this one with my own hands.','teasing'],['S','You caught it with my rod, while I held your sleeve.','happy'],['A','A team, then. The best in the desert.','lovestruck'],['S','(I am glad he did not see how close he was to falling in.)']]},
+ fishbread:{n:'Fish in bread',i:'fishbread',m:{fish:1,wheat:1},t:['hearty','filling','warm'],f:'A',d:'What the fishermen eat, standing up, looking at the water.',
+  L:[['S','Where I grew up, they sold these at the river. You ate them walking.','happy'],['A','Show me how one walks and eats like that.','teasing'],['S','You just take my hand, and take a bite.','shy'],['A','I have been doing half of it right for years.','lovestruck']]}};
+// two things that should never have met
+export const OOPS=[
+ [['S','It is moving.','worried'],['A','It is lively. I like a dish with ambition.','calm'],['S','You do not have to eat it, Amar.','worried'],['A','A royal banquet. Truly. ...May I have some water? All of the water?','sleepy']],
+ [['S','I followed my heart.','sad'],['A','Your heart has a very strong flavor, habibi.','teasing'],['A','(Do not cry. Sultans do not cry. It is only the smoke. There is no smoke.)'],['A','More, please.','calm']],
+ [['A','Magnificent. It is both burnt and raw.','surprised'],['S','You are eating it anyway?','surprised'],['A','You made it. That makes it the best thing on this table.','fond'],['S','It is the only thing on this table.','laughing']],
+ [['S','The cub sniffed it and left the room.','worried'],['A','The cub has not been raised at court.','teasing'],['S','(He is chewing so bravely. I love him so much. I must never do this again.)'],['S','I will make you some bread.','happy']]];
+// cooked often: from now on it belongs to the house
+export const HOUSE={A:n=>[['A',`I have decided. ${n} is the dish of this house.`,'teasing'],['S','Is there a paper for that?','happy'],['A','There is now. I will sign it with sauce.','teasing']],S:n=>[['S',`We make ${n.toLowerCase()} so often. It feels like ours.`,'shy'],['A','Then it is. Nobody else may have it without asking us.','calm']]};
+export const CRAVE={A:n=>`Habibi, I have been thinking about you. And about ${n}. Mostly you.`,S:n=>`Could we have ${n} tonight, Amar? I have been thinking about it.`};
+export const COOKING=[
+ [['A','I will stir. I have the arms for it.','proud'],['S','You are stirring the table, Amar.','laughing']],
+ [['S','A little of this... and then we see.','happy'],['A','You cook the way you love. No measuring.','lovestruck'],['S','(I measured. I measured twice. I wanted it to be good for him.)']],
+ [['A','Does it need more?'],['S','Taste.','happy'],['A','From the spoon, or from you?','teasing'],['S','The SPOON.','flustered']],
+ [['S','You are standing very close to the pot.','shy'],['A','I am not standing close to the pot.','teasing']]];
+// the first collection: six dishes on the kitchen shelf
+export const SHELF_FULL=[['S','Look, Amar. The shelf is full. Six dishes, and we found every one.','happy'],['A','Six discoveries. Scholars have been knighted for less.','teasing'],['S','And only a few of them moved.','laughing'],['A','The next ones need more room. The library has a tall cabinet. It is only full of history.'],['S','You would throw out history for soup?','surprised'],['A','For OUR soup, habibi.','lovestruck']];
+// ---------- the longer kiss (from 15 hearts), by whoever begins it
+export const LONG={
+ A:[
+  [['A','You have something on your lips.','teasing'],['S','Where?','surprised'],['A','Everywhere. Me, in a moment.','lovestruck'],['S','...Your robe has a fold in it. I made that. Sorry.','flustered'],['A','I will never have it ironed.','lovestruck']],
+  [['A','The evening got quiet. I think it is being polite.','content'],['S','Polite about what?','shy'],['A','About this.','lovestruck'],['S','My knees have stopped working.','flustered'],['A','Lean on me. That is what I am built for.','teasing']],
+  [['A','Close your eyes, habibi.','lovestruck'],['S','They were already closed.','flustered'],['A','I noticed. I was being formal.','teasing'],['S','...Be formal again.','shy']],
+  [['A','I owned eleven palaces. I would trade them all for the next minute.','lovestruck'],['S','You only need to bend down a little.','shy'],['A','That was more than one minute.','happy'],['S','I did not count. You always count.','flustered']]],
+ S:[
+  [['S','Amar? You have to come down here. I cannot reach.','shy'],['A','What do you need down there?','teasing'],['S','You.','flustered'],['A','...','surprised'],['S','You went all quiet.','happy'],['A','I am composing myself. Give me an hour.','lovestruck']],
+  [['S','I want to try something. Do not laugh.','flustered'],['A','I would never laugh at...','calm'],['S','...That was it.','flustered'],['A','I have forgotten my own name. It was a long one, too.','lovestruck']],
+  [['S','You always start it. Tonight I start it.','shy'],['A','By all means, habibi.','teasing'],['S','(Please, knees. Only this once.)'],['S','There. Now you are the red one.','happy'],['A','Impossible. It is the sunset.','flustered']]]};
+export const LONG_FIRST=[['S','(That was... a long one. Is my hair on fire? It feels like it is on fire.)'],['A','(I have won wars with less effort. I have never won anything better.)']];
+// ---------- under the blanket (from 30 hearts). The curtains close, the lanterns go out, and that is all anybody ever sees
+export const BLANKET={ask:'Lovey-dovey time',
+ A:[
+  [['A','I am not tired at all, habibi.','teasing'],['S','You yawned twice.','happy'],['A','Those were roars. Quiet ones.','teasing'],['S','...The lantern is a little bright, is it not?','flustered']],
+  [['A','It is cold tonight.','teasing'],['S','It is not cold at all, Amar.','shy'],['A','Then why did you just move closer?','lovestruck'],['S','...Somebody should close the curtains.','flustered']]],
+ S:[
+  [['S','Amar... are you asleep?','shy'],['A','Very deeply.','teasing'],['S','That is a pity.','shy'],['A','I am awake. I have never been so awake.','surprised'],['S','Then close the curtains, please.','flustered']],
+  [['S','I am not sleepy yet.','shy'],['A','Shall I tell you a story?','calm'],['S','No.','flustered'],['A','...Ah.','surprised'],['S','You do not have to say "ah"!','flustered']]],
+ pout:['The cub has been asked to wait outside. The cub will remember this.','The cub sits outside with its back to the bed. It has never been so offended.'],
+ // after an afternoon with closed curtains
+ noon:[
+  [['S','It is still light outside!','flustered'],['A','Is it? I was looking at something else.','teasing'],['S','What if somebody asks where we were?','flustered'],['A','Busy. With matters of state.','teasing'],['S','I am NOT a matter of state.','flustered']],
+  [['A','I like this new kind of afternoon.','lovestruck'],['S','We said a nap, Amar.','flustered'],['A','I feel very rested. Do you?','teasing'],['S','...No.','flustered']]],
+ morning:[
+  [['A','Habibi, can you walk?','teasing'],['S','Of course I can walk!','flustered'],['A','Show me. Two steps.','teasing'],['S','...In a minute.','flustered'],['A','I will carry you to breakfast.','lovestruck']],
+  [['A','Shall I carry you today, habibi?','teasing'],['S','My legs are fine, thank you.','flustered'],['A','They were shaking when you got up for water.','teasing'],['S','It was COLD.','flustered'],['A','In the desert.','teasing']],
+  [['S','Amar, my robe is on the lamp.','surprised'],['A','I have excellent aim.','teasing'],['S','How do I look people in the eye now?','embarrassed'],['A','There is only the cub, and he left before the good part.','teasing']],
+  [['A','You are walking a little slowly, habibi.','teasing'],['S','I am walking ELEGANTLY.','flustered'],['A','I am very proud of how elegantly you are walking.','proud'],['S','Stop looking so proud!','flustered']],
+  [['S','I need a scarf today.','flustered'],['A','It is very warm outside.','teasing'],['S','And whose fault is the scarf?','flustered'],['A','I regret nothing. I might add another one.','lovestruck']],
+  [['A','Sleep a little longer. You have earned it.','fond'],['S','Do not say it like that!','flustered'],['A','You were very brave. The crow has moved to another field.','teasing'],['S','Do NOT bring the crow into this.','flustered'],['A','He brought himself. He has ears.','teasing']],
+  [['A','Good morning.','teasing'],['S','Do not look at me like that.','embarrassed'],['A','Like what?','teasing'],['S','Like THAT.','flustered'],['S','(...Like that is fine, actually.)']],
+  [['S','The sun is quite high already.','flustered'],['A','I told it to go around.','teasing'],['S','You look very pleased with yourself.','shy'],['A','I look very pleased with YOU, habibi.','lovestruck']],
+  [['A','You are humming.','teasing'],['S','I am not.','flustered'],['A','You hummed in your sleep.','fond'],['S','It is a normal morning, Amar! A normal one!','flustered']]]};
+// ---------- what they think when nobody asks. Amar dodges the subject even in his own head
+export const THINK={
+ A:{
+  idle:['(I should say something clever. He is looking. ...He looked away. I will say it later.)','(I am not thinking about the deed. I am not thinking about it very loudly.)','(Thirty dishes at breakfast, and I was hungry for years. Strange.)','(If I stand here a little longer, he may lean on me. I am good at standing.)','(I have counted everything I own again. He is still on the first page.)','(I should answer that letter. I should also become a palm tree. Both can wait.)','(He hums when he thinks I am not listening. I have never listened to anything harder.)','(What if it is too much for him, all of this? ...He is smiling at a leaf. It is not too much.)'],
+  love:['(That one landed. I practiced it on the camel.)','(His ears turn pink from the top down. I should have it painted.)','(I had a better line ready. Then he smiled, and it left the building.)'],
+  hug:['(He fits. He has always fit. I suspect a plan.)','(Nobody at court ever held on for this long. I did not know it was allowed.)'],
+  kiss:['(Calm. Composed. Regal. ...I have walked into a pillar before. I will not do it today.)','(I will require another one shortly. For my records.)'],
+  hands:['(Such a small hand. It holds the whole of me quite easily.)','(I will not let go first. I never let go first. It is a rule now.)'],
+  night:['(The stars are fine. I have seen better, and he is beside me.)']},
+ S:{
+  idle:['(He rolled up his sleeves again. I came here for the watering can. I think.)','(Did he eat enough? He says yes. He always says yes. I will make more bread.)','(I am not staring. I am looking after him. With my eyes.)','(If I walk slowly, he walks slowly, too. I have been walking slowly all day.)','(His shoulders are... useful. For carrying things. That is all I meant.)','(I wonder if anybody ever asked him what HE wants.)','(Humm... if I hum, he will not hear my heart.)','(I saved him the best date. I ate the second best one. I am only human.)'],
+  love:['(How does he say such things with his whole face? I need to water something.)','(I am going to think about that one all night. I will tell him I slept.)','(Say something back. Something nice. ...I said "thank you". Oh no.)'],
+  hug:['(He smells like sun and cedar. Five more minutes. Ten.)','(I can hear his heart. It is not calm at all. He is so good at pretending.)'],
+  kiss:['(I want another one. I will wait a polite amount of time. ...That was long enough.)','(My feet did not touch the ground. Either he lifted me or I died.)'],
+  hands:['(His hand is so warm. I said mine was cold. It was not cold.)','(If anybody asks, I am holding on because of the stones.)'],
+  night:['(It is dark. I could be scared. I should be a little scared. For the arm.)']}};
+// ---------- the album: six hidden moments of the first season. h: the hint in Seren's handwriting
+export const ALBUM={
+ grove:{n:'Among the palms',h:'The palm grove, after dark, hand in hand.',L:[['S','The fireflies are all awake.','happy'],['A','They heard you were coming.','lovestruck']]},
+ dusk:{n:'The last light',h:'The big couch, when the sky turns orange.',L:[['A','The sun is showing off again.','teasing'],['S','(It is shining on his face. I stopped looking at the sky some time ago.)'],['S','Let it.','happy']]},
+ rain:{n:'Standing in the rain',h:'This oasis gets more rain than the whole desert. When it comes, do not go inside.',L:[['S','Your hair is flat! All of it!','laughing'],['A','I am told I am very handsome wet.','proud'],['S','(Whoever told him that was right.)']]},
+ book:{n:'One book for two',h:'The window seat between the books, late in the evening.',L:[['S','Have you finished the page?','happy'],['A','I finished it some time ago. I was reading you.','lovestruck']]},
+ spring:{n:'Stars in the water',h:'Dig where the mint is. Come back at night, and look down instead of up.',L:[['S','There are stars in it.','surprised'],['A','I had them brought in for you.','teasing'],['S','Leave them where they are. They look happy.','shy']]},
+ dance:{n:'No music needed',h:'A dance under the flower arch, in the evening.',L:[['A','There is no music, habibi.','calm'],['S','You were humming.','happy'],['A','(I was. I did not know that I do that.)'],['A','Then there was music.','lovestruck']]}};
+export const ALBUM_FIRST=[['S','I made an album. For moments that I want to keep.','shy'],['A','You have only written the titles.','surprised'],['S','They are hints. The rest, we have to live first.','happy']];
+export const ALBUM_ALL=[['S','All six, Amar. The whole first part is full.','happy'],['A','I look excellent in every one. You look better.','lovestruck'],['S','I am hiding behind you in two of them.','flustered'],['A','I know. Those are my favorites.','lovestruck']];
+// ---------- the bazaar outside the garden gate
+export const BAZAAR={
+ bell:[['A','Do you hear a bell?'],['S','It comes from outside the garden gate.','surprised'],['A','Either a trader has found us, or a goat has done very well for itself.','teasing']],
+ ask:[['S','It is only a camel. With a hat.','surprised'],['A','A camel of business. Look at that posture.','calm'],['S','He keeps sniffing at my sleeve. I think he wants our mint.','happy'],['A','Three bunches, by the look of him. I know a negotiator when I see one.','teasing']],
+ open:[['S','He ate all three. Now he is unpacking.','happy'],['A','I have opened trade roads with less ceremony, and with more elephants.','teasing'],['S','Wheat seeds, honey, milk... Amar, we can bake!','happy'],['A','And a butcher. Habibi, hold me. There is a butcher.','lovestruck']],
+ camel:[
+  [['A','What is your best price?'],['S','He is chewing, Amar.','laughing'],['A','He is thinking. Never rush a professional.','calm']],
+  [['S','Such long eyelashes. Yes, you are handsome. Very handsome.','happy'],['A','I am standing right here.','worried'],['S','(I know. That is why I said it.)']],
+  [['A','We looked into each other\'s eyes. Neither of us blinked.'],['S','Who won?','happy'],['A','He spat. I call it a draw.','teasing']]],
+ far:'Three bunches of mint would make a friend',
+ market:[['S','Market day! People are already waiting.','happy'],['A','I will stand in front. I attract crowds.','teasing'],['S','You will hand me things.','happy'],['A','I will hand you things beautifully.','lovestruck']],
+ // guests at the stall: who, what they say, what they are after
+ guests:[
+  ['A dusty traveler','Two days of sand. Something fresh, for mercy\'s sake.','fresh'],['A bride\'s aunt','It has to look pretty. Nobody will taste it, everybody will stare.','pretty'],['A tired mother','Four children. Something that fills them up.','filling'],
+  ['An old astronomer','The nights are cold on my roof. Something warm, please.','warm'],['A boy with one coin','Do you have anything sweet? I can also sing.','sweet'],['A caravan guard','I have carried a door across the desert. Give me something hearty.','hearty'],
+  ['A shy poet','I need something pretty. It is for a person. Do not ask.','pretty'],['A retired pearl diver','I miss the sea. Give me something cool and fresh.','fresh'],['Two sisters','We agree on nothing except sweets.','sweet'],['A camel doctor','I have not had a warm meal since the last full moon.','warm'],
+  ['A very large man','I am on a diet. Something hearty, but serve it on a small plate.','hearty'],['A baker on holiday','I will not bake today. Give me something filling that somebody else made.','filling']],
+ good:['"Exactly this! How did you know?"','"By my grandmother\'s kettle. Perfect."','"I will tell everybody. Slowly, and in detail."'],
+ fine:['"Hm. Well. It is very... yours. I will take it."','"Not what I had in mind, but he is smiling at me. Fine."','"I will get used to it."'],
+ none:'"I will come back when there is something on the table."',
+ up:[['A','They have named our stall. I heard it in the crowd.'],['S','What do they call it?','surprised'],['A','"The one with the handsome one."','teasing'],['S','(They mean him. ...They could mean me. No. They mean him.)'],['S','More of them will come next time.','happy']],
+ done:[[['S','My feet hurt. It was wonderful.','happy'],['A','Give me the feet, habibi. I will be selling foot rubs from now on. One customer only.','teasing']],[['A','Somebody asked if I was for sale.','teasing'],['S','What did you say?','surprised'],['A','That I was a gift.','lovestruck']]],
+ ranks:['A cloth on the ground','A proper stall','The stall people walk to','The talk of the caravans']};
+// ---------- the spring beside the mint
+export const SPRING={
+ look:[['S','There are stones here, in a circle. Somebody put them there.','surprised'],['A','A fireplace for a very wet fire.','teasing'],['S','The sand is damp, Amar. There is water under it!','happy']],
+ need:(c,h)=>`Digging takes ${c>0?`${c} more coins for ropes and buckets`:''}${c>0&&h>0?' and ':''}${h>0?`${h} more hearts`:''}`,
+ dig:[['A','Give me the shovel. I have been waiting for this.','happy'],['S','You are holding it upside down.','happy'],['A','I am letting it get used to me.','teasing']],
+ dig2:[['S','(He took off the outer robe. I will be digging very slowly.)'],['S','A little deeper! I can hear it!','happy'],['A','I hear it, too. It sounds expensive.','teasing']],
+ done:[['S','Water! Amar, there was a whole SPRING under our mint!','happy'],['A','So that is how it survived. It had connections.','laughing'],['S','It had somebody looking after it. From below.','shy'],['A','(I know the feeling.)'],['A','The garden can drink by itself now. And so can the big fountain in the hall.','calm']],
+ sit:[[['S','It never stops singing.','happy'],['A','It has a good audience.','teasing']],[['A','I washed my face in it. I feel twenty.'],['S','You look like you.','shy'],['A','Is that good?','surprised'],['S','That is the best one.','flustered']]],
+ // the first piece of the big secret
+ paint:[['S','Amar, that painting of this palace, the one you had. May I see it some time?','happy'],['A','The painting? It is... in storage. With the other paintings. It is a very shy painting.','surprised'],['S','You told me it had a nice frame.','happy'],['A','(Do not think about the drawer. Do not think about what is in the drawer.)'],['A','Look! A cloud!','teasing'],['S','There is no cloud, Amar.','surprised'],['S','(He is terrible at this. I will ask again when he is ready.)']]};
+export const BROTHERS=[['S','The caravan brought a letter. It has a gold seal. And it is heavy.','surprised'],['A','It is nothing.','calm'],['S','There is a crown on it. Is it about the chair again?','worried'],['A','They would like to know whose side I am on.','calm'],['S','And whose side are you on?'],['A','Yours. That has been my whole policy for some time.','lovestruck'],['A','(It is the fourth one this month. He has flour on his sleeve and he is happy. He does not need to count them as well.)'],['A','You know, this table has always wobbled.','calm'],['S','Amar. You folded it.','surprised'],['A','Look how still it stands. A very useful letter.','teasing'],['S','(He smiled with everything except his eyes. We came here so that nobody could ask him that any more. I will make tea.)']];
+export const BROTHERS_END='The letter is under a table leg now. The table no longer wobbles';
+// ---------- the sand cat has opinions
+export const CAT={first:[['S','There is a cat in here. It is looking at us as if WE were visiting.','surprised'],['A','Ah. The management.','teasing'],['S','It has a collar. Is it yours?','happy'],['A','Habibi, look at that face. I am ITS.','laughing']],
+ A:[
+  [['A','How do I surprise him?'],['A','It blinked. Slowly. "Be yourself", it says. "But less."','surprised']],
+  [['A','I need advice. He called me handsome and I dropped a jug.'],['A','It is looking at the jug. I understand. Two jugs.','teasing']],
+  [['A','Am I a good husband?','worried'],['A','It yawned. That means "obviously". I speak cat.','happy']],
+  [['A','What does he want for supper?'],['A','It looked at the window, then at its bowl. ...I think it wants supper.','laughing']],
+  [['A','Should I tell him about the... no. You are right. Not in front of the cat.','worried'],['A','(It knows. It has always known.)']]],
+ S:[
+  [['S','Should I tell him his robe is inside out?','worried'],['S','You are right. He looks so proud of it.','laughing']],
+  [['S','Do you think he sleeps enough?','worried'],['S','You sleep nineteen hours. You are not a good example.','happy']],
+  [['S','He kissed my hand in front of everybody. I mean, in front of you.','flustered'],['S','Do not look at me like that. I liked it.','embarrassed']],
+  [['S','You sit like a small sultan.','happy'],['S','(Do not tell Amar. He would want to sit like that, too.)']],
+  [['S','Is he hiding something from me?','worried'],['S','...You washed your paw. I will take that as a yes.','surprised']]],
+ own:{A:['We have spoken. I have been overruled.','It agrees with me. It simply does not show it.'],S:['You are very wise. And very round.','I put the fish there for you. Do not tell the other one.']}};
+// ---------- four free places in the courtyard
+export const DECOR={
+ cushiontent:{n:'Cushion tent',c:45,d:'Shade, five cushions, and a very small table.',L:[[['A','I will do my paperwork in here.'],['S','You have no paperwork.','happy'],['A','Then it will go quickly. Come in.','teasing']],[['S','It is like a little room inside the sky.','happy'],['A','(I could live in here. With him, and perhaps a door.)'],['A','It needs a door.','teasing'],['S','Why does it need a door?','flustered']]]},
+ lanterntree:{n:'Lantern tree',c:35,d:'A small tree with colored lanterns. They glow after dark.',L:[[['S','I made a wish for every lantern.','shy'],['A','What did you wish for?'],['S','The same thing. Seven times.','flustered']],[['A','A tree that grows lamps. My gardeners told me it was impossible.'],['S','I tied them on, Amar.','happy'],['A','Do not ruin it.','teasing']]]},
+ camelbush:{n:'Camel bush',c:40,d:'A bush cut into a camel. The real camel has not commented.',L:[[['A','It looks like my uncle.'],['S','Which one?','laughing'],['A','All of them.','teasing']],[['S','Its nose grew. I have to trim it again.','happy'],['A','Leave it. It lied about something.','teasing']]]},
+ telescope:{n:'Brass telescope',c:60,d:'For looking at stars. Or at somebody on the other side of the courtyard.',L:[[['S','Amar, you are pointing it at me.','flustered'],['A','I was told to look for something bright.','lovestruck']],[['A','I can see the whole desert from here, and not one minister in it.'],['S','Do you miss them?','worried'],['A','(I looked for somebody to miss. I saw one goat.)'],['A','I was only checking that they are still far away.','calm']]]}};
+export const DECOR_NEW=[[['A','A little to the left.'],['S','That is the left.','happy'],['A','Then it is perfect. I have a gift.','teasing']],[['S','Now it looks as if somebody lives here.','happy'],['A','Two people. And they have taste.','lovestruck']]];
+// ---------- the storm: a warning in the morning, cloths over the beds, and something new in the sand afterwards
+export const STORM={warn:{A:['The air tastes of copper. A storm by evening, habibi. The beds could use a blanket.','The desert is taking a deep breath. It will sneeze tonight.'],S:['Amar, the sky is yellow at the edge. There is a storm coming tonight. Shall we cover the beds?','The birds are flying low. I would like to cover our plants before evening.']},
+ cover:[[['S','Good night, little ones. It will be loud, but it does not last.','happy'],['A','(He tucks in the vegetables. And I get to go home with him.)'],['A','And who tucks me in?','teasing'],['S','I have a bigger blanket for you.','shy']],[['A','Four corners, one stone each. I could command an army.','calm'],['S','You could hold the other corner.','happy']]],
+ after:[['S','They grew under the cloths! They liked it!','happy'],['A','Of course they did. It was dark, it was warm, and someone was close by.','teasing'],['S','...We are talking about the plants.','flustered']]};
+// ---------- the Rose Bath, the last day of Blossom
+export const ROSE={
+ eve:[['S','Tomorrow is the Rose Bath. The last day of Blossom.','happy'],['A','I have ordered petals.','calm'],['S','How many?','worried'],['A','(All of them.)'],['A','Some.','teasing']],
+ dawn:[['S','Amar... there are petals EVERYWHERE.','surprised'],['A','The wind was generous.','teasing'],['S','There are petals in the kettle.','laughing'],['A','Very generous. Come out this evening, habibi. There is a bath in the courtyard.','lovestruck']],
+ begin:[['S','You did all of this?','surprised'],['A','I had help. The camel carried, the cat supervised.','calm'],['S','Bend down a little. This one is for you.','shy'],['A','A crown. I have worn eleven. This is the first one that smells good.','lovestruck'],['A','And this one is yours, my moon of the desert.','lovestruck'],['S','(Do not cry into the roses. Do not cry into the roses.)']],
+ bath:[['A','The water is warm.','sleepy'],['S','You are taking up all of it, Amar.','laughing'],['A','Then you will have to sit closer.','teasing'],['S','...I planned to.','shy'],['S','In my village we say: whoever shares the Rose Bath shares the whole year.','shy'],['A','Only one year? I will come back every spring and sign again.','lovestruck'],['S','(He says it like a joke. He is not joking at all.)'],['S','Yes. Every spring.','happy']],
+ end:[['A','Keep the crown on tonight.','teasing'],['S','To sleep?','flustered'],['A','I did not say anything about sleep.','teasing'],['S','AMAR.','flustered']],
+ missed:[['S','We slept through the Rose Bath, Amar.','sad'],['A','Then the roses will simply have to bloom again. I will speak to them.','calm'],['S','You cannot order flowers around.','laughing'],['A','They have a whole year, habibi. I am being generous.','teasing']],
+ next:[['S','Blossom is over. It went by so quickly.','sad'],['A','I looked at you the whole time. It seemed long enough. Then it did not.','lovestruck'],['S','What comes after it?','happy'],['A','Heat, habibi. Real heat. And a lake, if we can find it.','teasing'],['S','And until then?','happy'],['A','I asked the roses to stay a little longer. They could not say no to me.','teasing']]};
+// ---------- finds of this season
+export const FINDS_NEW={
+ trowel:{n:'Old trowel',i:'trowel',d:'The letter "Z." is burned into the handle. Somebody planted a whole garden with it.',k:'low',tool:1,l:[['S','It still fits in the hand. As if somebody only put it down for a moment.','happy'],['A','Z. I do not know any Z. except my brother, and he has never held a trowel.','surprised'],['S','We could mend it. It would help in the garden.','happy']]},
+ oldcan:{n:'Dented can',i:'can',d:'"A." is scratched into the bottom. It has carried more water than any river here.',k:'low',tool:1,l:[['A','A. Look, habibi. It has my name on it.','teasing'],['S','It is older than you are.','happy'],['A','Then somebody knew that I would come.','teasing'],['S','(The one who watered at night, I think. A. He had a name.)'],['S','Let us mend it for him.','happy']]},
+ tile3:{n:'Third star tile',i:'tile',d:'Now you can see a line. It looks like the edge of water.',k:'low',l:[['S','Three of them! It is a picture of a lake, I think.','happy'],['A','Somebody drew us a map and broke it. How dramatic. I approve.','teasing']]},
+ note3:{n:'Third note',i:'scroll',d:'"The spring is gone. Z. says the water only went deeper. He goes down with a lamp every day and will not tell me why. His boots are full of petals."',k:'low',l:[['S','Petals? Down there?','surprised'],['A','A man who comes home with flowers in his boots is hiding a present.','teasing'],['S','How do you know that?','happy'],['A','(I hid a whole palace once. I know.)']]}};
+export const REMEMBER_NEW=[
+ ['oops',1,[['S','I am sorry about the thing I cooked.','flustered'],['A','I can still feel it, habibi. It is very loyal.','teasing']]],
+ ['long',1,[['A','Yesterday evening. You remember.','teasing'],['S','I remember nothing. What a nice cactus.','flustered']]],
+ ['market',1,[['S','Someone at the stall asked if we were newlyweds.','shy'],['A','What did you say?','surprised'],['S','I said yes. It was easier. And nicer.','flustered']]],
+ ['spring',1,[['A','I dug a spring yesterday. My back has told me about it all night.','sleepy'],['S','Lie down on the couch later. I will take care of the back.','shy'],['A','(I would dig three more.)']]]];
+// the upgrades by the courtyard wall
+export const POTS={pots:['More herb pots','Two more pots for the basket','potA'],tools:['Mended tools','Everything the wall grows brings 10% more','trowel'],cub:['A cushion for the cub','It guards the pots now. 10% more','paw'],basket:['A bigger basket','Holds more hours while you are away','basket']};
+// a dish they already know: short table talk, n is its name
+export const EAT=[
+ n=>[['A',`${n}. My day has been leading up to this.`,'happy'],['S','You say that every time.','laughing'],['A','And I mean it every time.','lovestruck']],
+ n=>[['S','Is it as good as last time?','worried'],['A','Better. You were humming while you made it.','lovestruck'],['S','(He notices the humming.)']],
+ n=>[['A','You gave me the bigger half again.'],['S','You have further to go. From the top to the bottom.','laughing']],
+ n=>[['S','Slowly, Amar. Nobody will take it from you.','happy'],['A','The small cat is looking at me.','worried'],['S','...Eat faster.','laughing']],
+ n=>[['A','One bite for you. Open.','teasing'],['S','You are only saying that to look at my mouth.','flustered'],['A','(Correct.)'],['A','I am a caring person.','teasing']],
+ n=>[['S','I could eat this with you every day.','shy'],['A','Then we will. I will have it written down.','lovestruck']],
+ n=>[['A','I tried to describe this taste to the camel.'],['S','What did you say?','laughing'],['A','That it is like coming home. He nodded.','content']]];

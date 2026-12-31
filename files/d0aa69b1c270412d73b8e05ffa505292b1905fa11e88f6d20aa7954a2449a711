@@ -1,0 +1,220 @@
+// What they say. Seren calls him "Amar" as often as "my sultan". Amar's everyday name for Seren is "habibi";
+// the grand ones ("my most beautiful wife") only come out when he flirts.
+// Seren is gentle and caring, a little shy, and quietly far more smitten than he lets on. Amar is calm, royal and sure of himself.
+// Every list is a deck: nothing comes back before all of it has been used. A third entry is the face for that line.
+export const HELLO=[['S','Amar... you own a palace, and you forgot?'],['A','I thought it was a painting, habibi. It was in a very nice frame.'],['S','Then let us look around your painting.']];
+// Amar's heart button, and what Seren answers
+export const FLIRT=[
+ ['There was sun here all day. Then you walked in, and it felt silly.','Amar, PLEASE.'],
+ ['Careful where you step, habibi. My heart is on the floor again.','...I will pick it up. I always do.','happy'],
+ ['I own four deserts. None of them is as warm as you.','You own FOUR?'],
+ ['They say this palace has no treasure. They have not seen my most beautiful wife.','...Say that one again.','shy'],
+ ['Is the garden shy, or did it stop growing to look at you?','You are standing on the garden, my sultan.','happy'],
+ ['I counted every tile on the way to you. I would like a shorter courtyard.','You could just walk next to me.','shy'],
+ ['My most beautiful wife, has anyone told you that you glow?','It is forty degrees. I am melting.','happy'],
+ ['Light of my palace, come here. There is sand on you. I am jealous of it.','Then brush it off. ...Slowly is fine.','shy'],
+ ['I have seen a thousand oases. I only ever stopped for one.','You looked at the water for one second and at me for an hour.','happy'],
+ ['Moon of my nights, you are out in the daytime. How generous.','Keep talking. I mean, stop talking.'],
+ ['If I bought every rose in the desert, they would still be second.','Please buy me one rose. One. We have no more vases.','happy'],
+ ['Look at me, habibi. No reason. I was not finished looking at you.','...I was not finished either.','shy'],
+ ['The mirage I saw this morning looked like you. I walked into a wall.','Amar! Show me your forehead.','sad'],
+ ['My queen of all the sand, may I have this hand? And the other one?','You have had them both for years.','happy'],
+ ['I tried to describe you in a letter. The paper gave up.','You wrote my name forty times. I saw it.','happy'],
+ ['Wife of my heart, the caravan brought silk. It is not as soft as you.','You compared? You really compared?']];
+// Seren's heart button, and what Amar answers: fussing over him, and now and then something bolder than Seren planned
+export const FUSS=[
+ ['Hold still, Amar. There is sand on your collar.','There is sand on everything. Please continue with me.'],
+ ['Did you drink water today? Real water. Not coffee.','The coffee had water in it, habibi.'],
+ ['You are standing in the sun again. Come here, there is shade.','I have more shade than this. I own a cloud, I think.'],
+ ['Your sash is crooked. ...There. It was not crooked. I just wanted to.','It will be crooked again tomorrow. And the day after.'],
+ ['You walked slowly so I could keep up. I noticed.','I walked slowly to make it longer.'],
+ ['I saved you the biggest piece of lamb. Do not tell the cook.','You feed me and you keep secrets for me. I married well.','lovestruck'],
+ ['Bend down, Amar. Your hair is full of wind. Let me comb it.','I will bend for one person in this world. Continue.','sleepy'],
+ ['You did very well today. I am proud of you.','...Say it again, habibi. For the records.','lovestruck'],
+ ['Your shoulders are so tense. Sit with me later, and I will fix them.','Later is now. I have decided.','lovestruck'],
+ ['You are very handsome today. I was only going to think it.','Think louder. More often.','lovestruck'],
+ ['I like it when you roll your sleeves up. For the farming, I mean.','I will farm every day. I will farm at dinner.'],
+ ['I was not staring, Amar. You were in the way of the view.','And how was the view, habibi?'],
+ ['Can I hold your arm? The floor is a little... flat today.','Terribly flat. Hold both.'],
+ ['I put balm on your hands last night. You were asleep. You smiled.','I was not asleep.','laughing'],
+ ['If you get a sunburn, I will scold you, and then I will kiss it.','I am going to go and stand in the sun.','laughing'],
+ ['My sultan. Come closer. No, closer. ...That is all. I just like you here.','I have nothing to say. Write down the date.','surprised']];
+export const HANDS={A:['Your hand, habibi. The floor is dangerous. It has you on it.','There. Now the palace is finished.','Hold on to me. The wind has been looking at you.','Same hand as yesterday. Still my favorite.','Come, my most beautiful wife. The tiles are waiting for us.'],
+ S:['Um. So we do not get lost.','Your hand is so big. It is like holding a warm bread.','I wanted to do this ten minutes ago.','You have a new scratch, Amar. I will look at it later.','I am not letting go first. I warn you.']};
+export const ROCK={A:[['A','This stone sits on my fountain. Bold of it.'],['S','Careful with your back, Amar!'],['A','...Hnn. There.']],S:[['S','I can do it. I am tall in spirit. ...Hnnng.'],['A','Shall we, habibi? You push. I will look impressed.']]};
+export const FLOW=[['S','It is running! Amar, look, it is RUNNING!'],['A','Good. I was about to buy a river.'],['S','Follow it! It is going to the garden!']];
+export const MINT0={A:[['A','One plant. It survived all alone. I respect it.'],['S','It is thirsty. We need water first.']],S:[['S','Hello, little one. You waited so long.'],['A','It has excellent taste in company. Shall I buy it a river?'],['S','We only need the fountain, my sultan.']]};
+export const MINT1={A:[['A','What do I do with this can?'],['S','You tip it, Amar. ...Your sleeves look nice like that.'],['A','Remarkable. I am a farmer.']],S:[['S','Drink slowly. There you go.'],['A','I have never been jealous of a plant before.']]};
+export const DONE=[['S','The first cup of mint tea will be ours.'],['A','Then I will build the rest of the palace around that cup.']];
+// the same while it rains and you are both outside
+export const RAIN={A:[
+ 'This robe weighs as much as a small camel now.',
+ 'The rain does not bow. I respect that.',
+ 'My hair has given up. My face has not.',
+ 'I opened my mouth to give a speech. I drank some rain.',
+ 'In the capital, four men would hold a roof over me. I prefer this.',
+ 'Look at that puddle. It is mine. I will name it after you.',
+ 'I counted the drops. I stopped at nine. I have people for the rest.',
+ 'Every plant here is drinking for free. I approve.',
+ 'My shoes are making a noise. A royal noise.',
+ 'A sultan in the rain is still a sultan. Only shinier.',
+ [['A','Come under my cloak, habibi.'],['S','There is no room, Amar.'],['A','That is the best part of the plan.','teasing']],
+ [['A','Is my hair still handsome?'],['S','It is flat.','happy'],['A','Flat and handsome. Thank you.','laughing']],
+ [['A','A raindrop landed on your nose. I am jealous of it.','jealous'],['S','You can... land there too. Later.','shy']],
+ [['A','I ordered sun for today.'],['S','And do you like what came?','happy'],['A','You are standing in it. I like it very much.','lovestruck']],
+ [['A','My queen of the puddles, may I have this dance?','teasing'],['S','We will slip, my sultan!','laughing'],['A','Then we slip with style.']]],
+ S:[
+ 'Listen to the pots. Every one has its own little note.',
+ 'Humm, hmm... it is easier to sing when it rains.',
+ 'The tiles are shining! They look new.',
+ 'I should bring the cushions in. In a minute. One more minute.',
+ 'It smells so good. Like the ground is happy.',
+ 'Amar, your collar is dripping. Hold still.',
+ 'The palms look so clean now.',
+ 'I will hang our robes by the fire tonight. Side by side.',
+ 'His shirt is all wet. I am looking at the weather. Only the weather.',
+ 'A little frog! No... it was a leaf. I said hello to it anyway.',
+ [['S','You will catch a cold, Amar.','worried'],['A','Then you will have to nurse me.','teasing'],['S','...Stay out one minute longer.','shy']],
+ [['S','Give me your hands. They are cold.'],['A','They are not cold, habibi.'],['S','Give them to me anyway.','shy']],
+ [['S','I will make tea when we go in. The big pot.','happy'],['A','And then?'],['S','And then I dry your hair. Slowly. You always fall asleep.','happy']],
+ [['S','You have a raindrop on your eyelash.'],['A','Leave it. It chose well.','teasing'],['S','(It did.)']],
+ [['S','Jump! That one is deep!','laughing'],['A','A sultan does not jump into puddles.'],['A','...Was that a good jump?','laughing'],['S','The best one, my sultan.','lovestruck']]]};
+// what the other one says by itself while you walk or stand around: a line, or a tiny exchange
+export const IDLE={A:[
+ 'He is humming. I will stand here a while.',
+ 'I own this, apparently. I should open more drawers.',
+ 'This sand is mine. That sand too. I will stop counting.',
+ 'My brothers would hate it here. It is perfect.',
+ 'A sultan should learn to dig. I will watch you first, habibi.',
+ 'Is that a cactus? It looks like my uncle.',
+ 'I smell lamb. No. I imagined lamb. A pity.',
+ 'The wind moved that dune. It did not ask me.',
+ 'I am not lost. I am letting the palace come to me.',
+ 'There used to be a camel here. Or a cousin.',
+ 'Someone should fan you. I will fan you.',
+ 'I tried to water a plant earlier. It was a rug.',
+ 'This palm leans. I respect a tree that relaxes.',
+ 'I could carry you, habibi. Not for any reason. I could.',
+ 'When it gets hot, stand behind me. I am a wide shade.',
+ 'Tonight we will see every star. I asked the clouds to leave.',
+ 'I like the quiet here. In the capital, even the spoons talk.',
+ 'Do lizards pay rent? That one looks guilty.',
+ 'I have walked on marble all my life. Sand is better. It remembers you.',
+ 'I told the guards I would be back in an hour. That was in spring.',
+ [['A','Habibi. What is this tool for?'],['S','That is a broom, Amar.'],['A','Fascinating.','teasing']],
+ [['A','You are looking at me.'],['S','I am looking at the... tree behind you.','flustered'],['A','There is no tree behind me.','laughing']],
+ [['A','Are you warm? Are you cold? Do you want a house over there?'],['S','I want you to sit down for a minute.','happy']],
+ [['A','My feet have sand in them.'],['S','Give me your shoes tonight. I will clean them.','happy'],['A','You will do no such thing. We will clean them together.','lovestruck']],
+ [['A','I had a dream that we lived in an oasis.'],['S','We live in an oasis, Amar.'],['A','Then I am still asleep. Do not wake me.','sleepy']],
+ [['A','A sandstorm is a kind of guest. Loud, and it touches everything.'],['S','And it never helps with the dishes.','happy']]],
+ S:[
+ 'Humm, hmm... oh! Were you listening?',
+ 'The tiles are so pretty under the sand.',
+ 'He looks so handsome when he is thinking. ...Did I say that out loud?',
+ 'I packed dates for you, Amar. And water. And more dates.',
+ 'Your shoulders block the whole sun. I am not complaining.',
+ 'You have a leaf in your hair. No, leave it. It suits you.',
+ 'I was going to look at the flowers. I looked at you instead.',
+ 'Stay on the shady side, Amar. For me.',
+ 'If a storm comes, we close the shutters and drink tea. I would not mind a storm.',
+ 'The wind smells like rain. Our oasis is spoiled, just like Amar.',
+ 'I found a tiny footprint. A desert hare, I think.',
+ 'I will make you soup tonight. You carried heavy things.',
+ 'He has such nice hands. For watering. Nice hands for watering.',
+ 'I should plant something here. Something that likes the heat, like you.',
+ 'You are walking ahead of me. That is fine. The view is good.',
+ 'One more night in this palace and I will name every pot.',
+ 'Do not lift that alone, Amar. ...All right, lift it. I will watch.',
+ 'The sand is warm like bread. Take off your shoes!',
+ 'You slept badly. I can tell. Come and rest on my lap later.',
+ 'Oh, a lantern went out. It is only noon. I worry about it anyway.',
+ [['S','Amar, are you hungry? You have your hungry face.'],['A','This is my only face, habibi.'],['S','Then you are always hungry.','happy']],
+ [['S','May I fix your collar?'],['A','You fixed it a minute ago.'],['S','It was a nice minute.','shy']],
+ [['S','You are so warm. Like a stone in the evening.'],['A','That is the most romantic thing anyone has called me.','lovestruck']],
+ [['S','Do not look, but there is a very handsome man behind you.'],['A','There is only a fountain.'],['S','I meant the reflection.','shy']],
+ [['S','Lean down. ...There, now you have flower dust on your nose.'],['A','I will wear it to every meeting.','lovestruck']],
+ [['S','I counted your eyelashes this morning.'],['A','How many?'],['S','You woke up. I have to start again tomorrow.','happy']]]};
+// the couch: sitting down, sitting close, and talking there
+export const SIT={A:[['A','A couch. In MY courtyard. I have excellent taste, apparently.'],['S','Sit back properly, Amar. Put your feet up.']],S:[['S','Ahh. My feet were so tired.'],['A','Then the floor will apologize to you tomorrow.']]};
+export const SNUG={A:[['A','You are sitting very far away, habibi. There is a whole sleeve between us.'],['S','It is one small slee... oh. This is better.']],S:[['S','It is a little windy. Only a little.'],['A','There is no wind, habibi.'],['S','Then I am simply sitting here.','shy']]};
+export const COUCH={A:[
+ [['A','I have sat on six thrones. None of them had you on it.'],['S','Six... why would you need SIX?']],
+ [['A','If I fall asleep here, do not let anyone carry me to bed.'],['S','I would not. You are warm.']],
+ [['A','Your head fits here exactly. I will tell the architect.'],['S','The architect did not design your shoulder, Amar. I would have thanked him.','shy']],
+ [['A','Tell me something true, my most beautiful wife.'],['S','I sit on this side because your arm is stronger on this side.','shy'],['A','...I was not ready for that.','surprised']]],
+ S:[
+ [['S','We could drink the mint tea here every evening.'],['A','Every evening. I am having it written into law.']],
+ [['S','You have not checked on your brothers all day.'],['A','They have a kingdom. I have a couch with you on it. I won.']],
+ [['S','Put your head on my lap, Amar. You work too hard.'],['A','I have done nothing all day.'],['S','And you did it so well.','happy']],
+ [['S','I could look at you for a long time.'],['A','How long, habibi?'],['S','I started when we sat down.','shy']]]};
+// making a wish at the well
+export const WISH={A:[
+ [['A','One gold coin. I wish for... no. He is already here.'],['S','You are supposed to keep it a secret!']],
+ [['A','I threw in a ruby. The coin looked lonely.'],['S','Amar, the frogs do not need a ruby.']],
+ [['A','I wished for rain. Only over the garden. I was specific.'],['S','You cannot give orders to a well.','happy']]],
+ S:[
+ [['S','I wish that the garden grows, and that we are here to see it.'],['A','Granted. I am standing right next to you, habibi.']],
+ [['S','I cannot say it out loud, or it will not come true.'],['A','Whisper it to me. I am faster than a well.']],
+ [['S','I wished for you to take a proper rest.'],['A','You had one wish, and you spent it on me.'],['S','I always do, Amar.','happy']]]};
+// the scarecrow in the old black coat
+export const CROW={A:[
+ [['A','That is my old coat. He wears it well. I am a little offended.'],['S','You still look better in it, Amar. Much better.'],['A','...Say that louder. He should hear it.']],
+ [['A','Guard the carrots, soldier. And stop looking at my wife.'],['S','His eyes are two buttons!']]],
+ S:[
+ [['S','Hello, sir. Thank you for watching the garden.'],['A','He has your attention and he is made of STRAW.']],
+ [['S','He smells a little like you. Like sandalwood.'],['A','Then I am taking the coat back.'],['S','I sewed his button on. I kept your old one.','shy']]]};
+// a flower for the other one's hair
+export const BLOOM={A:[
+ [['A','Hold still. ...There. Now the flower looks expensive.'],['S','Is it... does it suit me?'],['A','I was going to ask the flower that.']],
+ [['A','I asked the garden for its best one. It argued. I won.'],['S','Please do not argue with the garden.']],
+ [['A','A flower for my most beautiful wife.'],['S','You say that every time, Amar.'],['A','And every time you turn the same color as the flower.','teasing']]],
+ S:[
+ [['S','Lean down a little? You are too tall. ...There.'],['A','I have worn crowns that felt less important.']],
+ [['S','Black and gold and one small flower. Very handsome.'],['A','I will never wash this head again.'],['S','You will. I will wash it for you.','happy']],
+ [['S','There. Now everyone can see that you are looked after.'],['A','Everyone is one lizard, habibi.'],['S','The lizard should know, too.','happy']]]};
+export const SPLASH={A:[[['A','A small rain, habibi. I arranged it myself.'],['S','That is COLD! Amar!']],[['A','You looked warm. I acted.'],['S','You look warm too, my sultan. Come here.','happy'],['A','Habibi, let us talk about this.','surprised']]],S:[[['S','Oops. My hand slipped.'],['A','Your hand slipped twice. I am in love AND wet.']],[['S','You were getting too hot, Amar. I take care of you.'],['A','This is a very wet kind of care.','laughing']]]};
+// the cheesy couple moments
+export const MOMENTS={
+ pinch:[
+  [['A','You have something on your nose, habibi.'],['S','What? Whe... EEP. Amar!'],['A','It was me.']],
+  [['A','That face again. I cannot be held responsible.'],['S','By dose! Let go of by dose!'],['A','He is so dignified when he is angry.']],
+  [['A','Say you missed me, and I will let go.'],['S','I missed you. You were gone for one minute.','shy'],['A','...You were supposed to fight back.','surprised']],
+  [['A','A nose this small should be illegal.'],['S','Then arrest me, my sultan.','happy'],['A','Habibi. You cannot just say that.','surprised']]],
+ pamper:[
+  [['S','Bend down, Amar. ...Good. You did so well today.'],['A','I moved one stone.'],['S','And you moved it beautifully.','happy']],
+  [['S','There is sand in your hair again. Hold still for me.'],['A','I have forty servants for this.'],['S','And I sent them all home.','happy']],
+  [['S','Did you eat? Did you rest? Come here, let me look at you.'],['A','I am being inspected.','teasing'],['S','You passed. You always pass.','shy']],
+  [['S','My poor sultan. Such a long day of looking important.'],['A','It is very hard work, habibi. Do not stop.','sleepy'],['S','I was not going to.','happy']]],
+ kiss:[
+  [['S','Amar? There is something on your cheek.'],['A','Is it sand?'],['S','No. It was me.','shy'],['A','...Habibi. That was MY trick.','lovestruck']],
+  [['S','Close your eyes, my sultan. It is a surprise.'],['A','They are closed.'],['S','...That was all. You may open them.','flustered'],['A','I will close them again. Go on.','teasing']],
+  [['S','I have been thinking about this since breakfast.'],['A','About wha...','surprised'],['S','About that.','shy'],['A','Tell me everything you think about at breakfast.','lovestruck']]],
+ palm:[
+  [['A','I cannot find you anywhere, habibi.'],['S','You are looking right at me!'],['A','I am always looking right at you.']],
+  [['S','Catch me, Amar! Tee hee!'],['A','Oh no. This tree is so wide.'],['S','It is a very thin tree. Come closer.','happy']],
+  [['A','This is the best seat in the palace. It is not even a seat.'],['S','Somebody will see us!'],['A','Then they will have taste.']],
+  [['S','Peekaboo. ...You are not even hiding.'],['A','Why would I hide this?','teasing'],['S','Please never hide that.','shy']]],
+ splash:[
+  [['A','This is your handsome husband in wet hair, habibi.'],['S','...I can see that. I can see it very well.','flustered'],['A','Take your time.']],
+  [['A','Behold, my most beautiful wife. Your husband, with water.'],['S','Do it again. You missed a spot.','shy'],['A','I missed nothing. You want to see it again.','teasing']],
+  [['S','Amar, you will catch a cold! Come here, let me dry you.'],['A','In the desert, habibi?'],['S','...I will dry you anyway.','shy']]],
+ bridge:[
+  [['A','Habibi! It has been so long!'],['S','It has been four steps, Amar.'],['A','The longest four steps of my life.']],
+  [['A','Wait for me! I am crossing an ocean!'],['S','It comes up to my ankle.'],['A','And still I came for you.']],
+  [['S','Amar! Over here! Run!'],['A','A sultan does not run.'],['S','You ran, my sultan. You ran so fast.','happy']]],
+ arch:[
+  [['S','A-Amar. You can put me up now.'],['A','Soon.'],['S','My foot is asleep.']],
+  [['A','The flowers were getting too much attention.'],['S','People will talk...'],['A','I will pay them to talk louder.']],
+  [['A','Comfortable, my most beautiful wife?'],['S','You are very close. I am not complaining.','shy'],['S','Stay there. One more minute.','happy']]],
+ lamp:[
+  [['A','I am going to sing about you now.'],['S','Please do not sing about me.'],['A','It has nine verses, habibi.']],
+  [['A','Watch this, habibi. I practiced.'],['S','WHEN did you practice this?'],['A','At four in the morning. The guards clapped.']],
+  [['A','I would swing around every lantern in the desert for you.'],['S','You will fall! ...Your coat looks nice when it flies.','flustered'],['A','I heard the second part.','teasing']]],
+ crow:[
+  [['S','Good day, sir. What a lovely hat.'],['A','He did not say it back. Suspicious.'],['S','He is made of straw, Amar.'],['A','That is how it starts.']],
+  [['S','Thank you for your hard work, sir.'],['A','I also stand in fields. Nobody thanks ME.'],['S','Thank you for standing, my sultan. You stand so well.'],['A','...I accept.']],
+  [['S','He has very broad shoulders. For a scarecrow.'],['A','That is a stick, habibi. Those are sticks.'],['S','Yours are nicer. I have checked.','shy'],['A','You may greet him now.','teasing']]],
+ couch:[
+  [['A','Haaah. What a long, exhausting day.'],['S','You woke up an hour ago... oh.'],['A','My arm fell. It lives there now.']],
+  [['A','Haaah. So sleepy. Do not mind my arm.'],['S','That is the oldest trick there is.'],['A','And you did not move, habibi.']],
+  [['A','Haaah. My arm needs a place to rest.'],['S','I moved closer already. I was waiting.','shy'],['A','...How long were you waiting?','surprised']]]};

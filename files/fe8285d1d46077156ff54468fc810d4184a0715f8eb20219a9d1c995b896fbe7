@@ -1,0 +1,85 @@
+// The east side of the villa: behind a small gate in the garden wall lie four plots, a hen palace, a barn with a pasture,
+// a big pool and a glass house. It is a place of its own, like the valley. Where things stand comes from env/ranch.py.
+import * as T from 'three';
+import V from './ranch-map.js';
+import PIECES from './pieces.js';
+import kit from './kit-clay.js';
+import {addPlace,setPlace,circles,boxes,where as here} from './room.js';
+import {loadKit} from './kits.js';
+import {AIR,uni} from './sky.js';
+const hyp=Math.hypot,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),f=v=>v.toFixed(1);
+export const RANCH=V,PLOT=Object.keys(V.plots);
+// what the walls are, for the plots that have been built
+const walls=has=>({c:V.circ.filter(c=>!c[3]||has(c[3])).map(c=>c.slice(0,3)).concat(V.ruins.filter(r=>!has(r[0])).map(r=>[r[1],r[2],1.7*r[3]])),b:V.boxes.filter(b=>!b[4]||has(b[4])).map(([x0,x1,z0,z1])=>({x0,x1,z0,z1})),r:{x0:V.X0+1.6,x1:145.8,z0:-16.8,z1:50.8}});
+addPlace('ranch',walls(()=>false));
+export function makeRanch(W,has){const root=new T.Group();W.root.add(root);let K=null;
+ const G=W.ground,img=(u,s)=>new T.TextureLoader().loadAsync(new URL(u,import.meta.url).href).then(t=>{t.colorSpace=s;t.generateMipmaps=false;t.minFilter=T.LinearFilter;return t});
+ const U={sand:G.sand,grass:G.grass,map:{value:null},light:{value:null},got:{value:new T.Vector4(0,0,0,0)}};uni(U);const[mx,mz]=V.mid;
+ const gm=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:U,vertexShader:'varying vec2 p;void main(){vec4 q=modelMatrix*vec4(position,1.);p=q.xz;gl_Position=projectionMatrix*viewMatrix*q;}',fragmentShader:`uniform sampler2D sand,grass,map,light;uniform vec4 got;varying vec2 p;${AIR}
+  void main(){vec2 u=vec2((p.x-(${f(V.X0)}))/${f(V.X1-V.X0)},(${f(V.Z1)}-p.y)/${f(V.Z1-V.Z0)});vec3 m=texture2D(map,u).rgb;vec2 q=p/13.;vec3 s=texture2D(sand,q).rgb,g=texture2D(grass,q*.93).rgb;
+   float tone=texture2D(noise,p*.012).r-.5;s*=1.+.22*tone;g*=1.+.3*tone;s*=seaS;g=seaGrass(g);float wob=(s.g-.55)*.9+sin(p.x*1.9+p.y*.7)*.10+sin(p.y*2.3-p.x*.8)*.10;
+   /* glass, ranch, pool, coop: a plot that is still a ruin stays sandy */bool e=p.x>${f(mx)},h=p.y>${f(mz)};float on=h?(e?got.w:got.z):(e?got.y:got.x);
+   float k=smoothstep(.36,.62,m.g*mix(.62,1.,on)+wob*.35);k=seaMeadow(k,texture2D(noise,p*.047).r);vec3 c=mix(s,g,k);c=mix(c,c*vec3(1.12,1.18,.92),k*(1.-k)*2.4);
+   float w=m.b*4.+wob*.25,path=1.-smoothstep(1.0,1.14,w),edge=(1.-smoothstep(1.08,1.4,w))-path;c=mix(c,c*.86,max(0.,edge)*.8);c=mix(c,vec3(1.02,.72,.36)*(.72+.45*s.g),path);c=seaFall(c,p,texture2D(noise,p*.031).r+.10*k);
+   vec2 l=texture2D(light,u).rg;float L=min(1.-l.r,mix(1.,1.-l.g,on));vec3 sh=mix(vec3(1.),vec3(.37,.32,.38),(1.-L)*.92*sunK);
+   if(rain>0.){float n=texture2D(noise,p*.055).r;c*=1.-.30*rain;}
+   if(storm>0.){float n=texture2D(noise,p*vec2(.04,.10)-vec2(time*.05,0.)).r;c=mix(c,vec3(.95,.60,.24)*(.7+.4*n),storm*smoothstep(.45,.75,n)*.55);}
+   vec2 d=min(u,1.-u)*vec2(${f(V.X1-V.X0)},${f(V.Z1-V.Z0)});gl_FragColor=vec4(air(c*sh,vec3(p.x,0.,p.y),0.),smoothstep(0.,1.,d.x)*smoothstep(0.,3.,d.y));
+   #include <colorspace_fragment>
+  }`});
+ const floor=new T.Mesh(new T.PlaneGeometry(V.X1-V.X0,V.Z1-V.Z0).rotateX(-Math.PI/2).translate((V.X0+V.X1)/2,.004,(V.Z0+V.Z1)/2),gm);floor.renderOrder=.5;root.add(floor);
+ const scatter=(d,m,l)=>{const h=W.scatter(d,m,l);h.v=2;return h};
+ const by={};for(const[n,x,z,s,r,w]of V.items)(by[n]??=[]).push({x,y:0,z,s,r,w});
+ const list=l=>l.map(q=>{if(q.w){q.at=0;q.k=has(q.w)?1:0}return q});
+ for(const n in by)if(PIECES[n])scatter(PIECES[n],null,list(by[n]));
+ scatter(PIECES.gwall,null,V.wall.map(([x,z,r])=>({x,y:0,z,s:1,r})));
+ const sp={};for(const[x,z,k,s]of V.spots)(sp[['tuft','flowerW','flowerP','flowerG'][k]]??=[]).push({x,y:0,z,s:k?s*1.15:s*1.7,r:(x*7.3+z*3.1)%6.28});for(const k in sp)scatter(kit[k],'wild',sp[k]);
+ // ---- the glass: light at the edges, almost nothing where one looks straight through
+ const glassM=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:uni({}),vertexShader:'varying vec3 w,n;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;n=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*q;}',fragmentShader:`varying vec3 w,n;${AIR}
+  void main(){vec3 v=normalize(cameraPosition-w);float e=1.-abs(dot(normalize(n),v)),s=smoothstep(.0,.05,abs(fract((w.x+w.y*1.4+w.z*.6)*.11)-.5)-.40);gl_FragColor=vec4(air(vec3(.74,.95,.95),w,0.)+vec3(1.,.6,.25)*lamp*.12,.10+.30*pow(e,2.)+.13*s);
+   #include <colorspace_fragment>
+  }`});
+ const later=[];
+ // ---- animals. L: how the legs stand [x,z], h: the height of the hip
+ const KIND={goat:{leg:'goatleg',L:[[.36,.22],[.36,-.22],[-.40,.22],[-.40,-.22]],h:.66,s:1.45,v:1.3,box:'ranch'},sheep:{leg:'sheepleg',L:[[.34,.22],[.34,-.22],[-.36,.22],[-.36,-.22]],h:.64,s:1.42,v:1.0,box:'ranch'},hen:{leg:'henleg',L:[[.05,.11],[.05,-.11]],h:.26,s:1.3,v:1.2,box:'coop'},henB:{leg:'henleg',L:[[.05,.11],[.05,-.11]],h:.26,s:1.3,v:1.2,box:'coop'},chick:{L:[],h:0,s:1.25,v:1.5,box:'coop'}};
+ const herd=[],own={crops:{}};
+ function animal(kind,x,z,yaw=0,s=1){const d=KIND[kind],o=new T.Group(),add=n=>{const m=new T.Mesh(K.geos[n],own.m);m.castShadow=true;return m},b=add(kind);o.add(b);const legs=d.L.map(([a,c])=>{const l=add(d.leg);l.position.set(a,d.h,c);o.add(l);return l});o.scale.setScalar(d.s*s);o.position.set(x,0,z);o.rotation.y=yaw;root.add(o);const q={o,b,legs,d,kind,yaw,to:null,rest:1+Math.random()*5,gait:0,sp:0,t:Math.random()*9};herd.push(q);return q}
+ const ready=Promise.all([loadKit('ranch',W),loadKit('valley',W),loadKit('season',W),loadKit('terrace',W),img('ranch-ground.webp',T.NoColorSpace),img('ranch-light.webp',T.NoColorSpace)]).then(async([k,v,s,t,m,l])=>{K=k;U.map.value=m;U.light.value=l;
+  for(const n in V.baked){k.geos[n].scale(1/V.baked[n],1/V.baked[n],1/V.baked[n]);k.geos[n].computeBoundingSphere()}for(const[n,h]of[['goatleg',.66],['sheepleg',.64],['henleg',.26]])k.geos[n].translate(0,-h,0);
+  own.m=W.clay({map:k.map},2);const from={};for(const q of[t,s,v,k])for(const n in q.geos)from[n]=q;
+  for(const n in by)if(!PIECES[n]){if(from[n])scatter(from[n].geos[n],from[n].out,list(by[n]));else console.warn('no piece',n)}
+  {const l=V.ruins.map(([p,x,z,s,r])=>({x,y:0,z,s,r,no:p,at:0,k:0}));later.push(...l);scatter(k.geos.ruinA,k.out,l)}
+  // the way in from the garden: an arch in the wall, and its two leaves
+  {const[x,z]=V.gate,h=W.scatter(k.geos.eastarch,k.out,[{x,y:0,z,s:1,r:Math.PI/2}]);h.v=0;own.leaf=[-1,1].map(q=>{const m=new T.Mesh(k.geos.eastleaf,own.m);m.position.set(x,0,z+q*1.45);m.rotation.y=q<0?-Math.PI/2:Math.PI/2;W.root.add(m);return m})}
+  const[gx,gz,gs]=V.glass,g=new T.Mesh(k.geos.ghglass,glassM);g.position.set(gx,0,gz);g.scale.setScalar(gs);g.renderOrder=5;g.userData.solid=1;root.add(g);own.glass=g;
+  // the water of the pool, and what swims on it
+  const[px,pz,ps]=V.pool,w=6.3*ps,d=3.5*ps,r=1.35*ps,S=new T.Shape();S.moveTo(-w+r,-d);S.lineTo(w-r,-d);S.absarc(w-r,-d+r,r,-Math.PI/2,0);S.lineTo(w,d-r);S.absarc(w-r,d-r,r,0,Math.PI/2);S.lineTo(-w+r,d);S.absarc(-w+r,d-r,r,Math.PI/2,Math.PI);S.lineTo(-w,-d+r);S.absarc(-w+r,-d+r,r,Math.PI,Math.PI*1.5);
+  own.water=new T.Mesh(new T.ShapeGeometry(S,10).rotateX(-Math.PI/2),W.waterM);own.water.position.set(px,.34*ps,pz);root.add(own.water);
+  own.float=new T.Mesh(k.geos.camelfloat,own.m);own.float.position.set(px+3.4,.30*ps,pz+.6);own.float.rotation.y=.7;own.float.scale.setScalar(1.35);root.add(own.float);
+  own.jets=[];for(const[x,y]of[[-3.4,1.38],[0,1.63],[3.4,1.38]]){const a=pz-6.4,s=1.18,j=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[0,y*s,.95*s],[0,y*s-.05,1.35*s],[0,y*s*.62,2.0*s],[0,.42,2.35*s]].map(q=>new T.Vector3(px+x*s+q[0],q[1],a+q[2]))),12,.13,8),W.waterM);root.add(j);own.jets.push(j)}
+  // what grows in the glass house: ten plants to a bed, of every kind; crop() says which of them stand there
+  const fr=await loadKit('fruit',W);for(const[n,sc,g_,m]of[['sprout',1.1,kit.sprout,'kit'],['mint',.80,kit.mint,'kit'],['rose',.80,kit.rose,'kit'],['wheat',.78,s.geos.wheat,s.out],['melon',.52,fr.geos.melonbed,fr.out]]){const l=own.crops[n]=[];V.beds.forEach(([x,z],i)=>{for(let c=0;c<5;c++)for(let r=0;r<2;r++)l.push({x:x-1.62+c*.81,y:.74,z:z-.34+r*.68,s:0,full:n=='melon'&&(c%2)?.0:sc,r:c*2.1+r+i})});scatter(g_,m,l)}
+  build();W.refresh()}).catch(e=>console.warn('ranch',e));
+ // after a plot is finished: show it, and put its walls up
+ function build(){PLOT.forEach((p,i)=>U.got.value.setComponent(i,has(p)?1:0));for(const n in by)for(const q of by[n])if(q.w)q.k=has(q.w)?1:0;for(const q of later)q.k=has(q.no)?0:1;if(own.glass){own.glass.visible=has('glass');own.water.visible=own.float.visible=has('pool');for(const j of own.jets)j.visible=has('pool')}
+  const w=walls(has),C=circles('ranch'),B=boxes('ranch');C.length=0;B.length=0;C.push(...w.c);B.push(...w.b);W.refresh()}
+ // what grows in bed i: kind and how far (0..1), or nothing
+ function crop(i,k,a){for(const n in own.crops)for(let c=0;c<10;c++)own.crops[n][i*10+c].s=0;if(k&&own.crops[k]){const l=own.crops[a<=0?'sprout':k];for(let c=0;c<10;c++){const q=l[i*10+c];q.s=q.full*(a<=0?.7:a>=1?1.08:.5+.4*a)}}W.refresh()}
+ const area=q=>q.d.box=='coop'?[V.yard[0]+1.2,V.yard[1]-1.2,31.2,V.yard[3]-1.2]:[V.pasture[0]+1.6,V.pasture[1]-1.6,-1.2,V.pasture[2]-1.6],DOOR={coop:[[130.6,34.4],[130.6,30.9]],ranch:[[131,1],[131,-6.2]]};
+ const solid=V.circ.filter(c=>!c[3]||c[3]=='coop'||c[3]=='ranch'),hard=V.boxes.filter(b=>b[4]=='coop'||b[4]=='ranch'),open=(x,z)=>!solid.some(c=>hyp(c[0]-x,c[1]-z)<c[2]+.7)&&!hard.some(b=>x>b[0]-.7&&x<b[1]+.7&&z>b[2]-.7&&z<b[3]+.7),free=(a,b,c,d)=>{const n=Math.ceil(hyp(c-a,d-b)/.6);for(let i=1;i<=n;i++)if(!open(a+(c-a)*i/n,b+(d-b)*i/n))return false;return true};
+ function spot(q){const[a,b,c,d]=area(q);for(let i=0;i<60;i++){const x=a+Math.random()*(b-a),z=c+Math.random()*(d-c);if(open(x,z)&&!herd.some(h=>h!=q&&hyp(h.o.position.x-x,h.o.position.z-z)<1.7))return[x,z]}return[(a+b)/2,(c+d)/2]}
+ // one figure for every animal of the save
+ function sync(pets){if(!K)return;for(let i=herd.length;i--;){const q=herd[i];if(!pets.includes(q.pet)||q.kind!=q.pet.k){q.o.removeFromParent();herd.splice(i,1)}}for(const p of pets)if(!herd.some(q=>q.pet==p)){const q=animal(p.k,0,0,Math.random()*6.28);q.pet=p;const[x,z]=spot(q);q.o.position.set(x,0,z);if(home){q.in=2;q.o.visible=false}}}
+ // home: at night and in a storm they go inside. now: without the walk, when somebody comes in at that hour
+ let home=false,time=0;function shelter(on,now){home=on;for(const q of herd){q.to=null;q.via=null;if(on){q.in=now?2:q.in||1;if(now)q.o.visible=false}else if(q.in){if(now||q.in<2){if(q.in==2){const[x,z]=spot(q);q.o.position.set(x,0,z)}}else{const[x,z]=DOOR[q.d.box][1];q.o.position.set(x+(Math.random()-.5)*.8,0,z);q.via=[DOOR[q.d.box][0]];q.rest=Math.random()*6}q.in=0;q.o.visible=true}}}
+ function tick(dt,feet=[]){const on=here=='ranch';W.ranch=on;root.visible=on;if(!on||!K)return;time+=dt;if(!own.ride){own.float.position.y=.30*V.pool[2]+.04*Math.sin(time*1.2);own.float.rotation.y+=dt*.05*Math.sin(time*.2);/* swimmers push it aside */const f=own.float.position,[x0,z0,s0]=V.pool;for(const c of feet){const x=c.x??c[0],z=c.z??c[1],d=Math.hypot(f.x-x,f.z-z)||1;if(d<2.9){f.x+=(f.x-x)/d*(2.9-d)*Math.min(1,dt*2.5);f.z+=(f.z-z)/d*(2.9-d)*Math.min(1,dt*2.5)}}f.x=Math.min(x0+5.3*s0-1.4,Math.max(x0-5.3*s0+1.4,f.x));f.z=Math.min(z0+2.5*s0-.8,Math.max(z0-2.5*s0+1.4,f.z))}
+  for(const q of herd){if(q.in==2)continue;q.t+=dt;const p=q.o.position,small=q.d.L.length<4;
+   if(q.in==1&&!q.to&&!q.via){const[a,b]=DOOR[q.d.box];q.via=free(p.x,p.z,...a)?[a,b]:[spotNear(p,a),a,b]}
+   if(q.via&&!q.to&&(q.in||(q.rest-=dt)<0)){q.to=q.via.shift();if(!q.to){q.via=null;if(q.in){q.in=2;q.o.visible=false;continue}}}
+   if(q.stay>0){q.stay-=dt;q.to=null;q.rest=Math.max(q.rest,1.5)}
+   if(q.to){const a=q.to[0]-p.x,b=q.to[1]-p.z,d=hyp(a,b),w=Math.atan2(-b,a),e=Math.atan2(Math.sin(w-q.yaw),Math.cos(w-q.yaw)),v=q.d.v*(q.in?1.7:1);q.yaw+=clamp(e,-4*dt,4*dt);q.sp+=((Math.abs(e)<.8?v:0)-q.sp)*Math.min(1,dt*4);p.x+=Math.cos(q.yaw)*q.sp*dt;p.z-=Math.sin(q.yaw)*q.sp*dt;if(d<.45||(q.walk=(q.walk||0)+dt)>14){q.walk=0;q.to=null;q.rest=q.in?0:2+Math.random()*7}}
+   else{q.sp*=1-Math.min(1,dt*5);if(q.turn!=null)q.yaw+=clamp(Math.atan2(Math.sin(q.turn-q.yaw),Math.cos(q.turn-q.yaw)),-3*dt,3*dt);if(!q.via&&!q.pet?.sulk&&!(q.stay>0)&&(q.rest-=dt)<0){const[a,b,c,d]=area(q);q.turn=null;for(let i=0;i<9;i++){const x=clamp(p.x+(Math.random()-.5)*9,a,b),z=clamp(p.z+(Math.random()-.5)*8,c,d);if(free(p.x,p.z,x,z)){q.to=[x,z];break}}q.rest=3}}
+   /* never under anybody's feet, and never inside each other */if(!q.in&&!(q.stay>0)){for(const f of feet){const a=p.x-f.x,b=p.z-f.z,d=hyp(a,b),m=small?.75:1.25;if(d<m&&d>.01){const x=p.x+a/d*dt*2.6,z=p.z+b/d*dt*2.6;if(open(x,z)){p.x=x;p.z=z}}}for(const h of herd)if(h!=q&&h.in!=2){const a=p.x-h.o.position.x,b=p.z-h.o.position.z,d=hyp(a,b),m=small&&h.d.L.length<4?.75:1.5;if(d<m&&d>.01){p.x+=a/d*dt*.7;p.z+=b/d*dt*.7}}}
+   q.hop=Math.max(0,(q.hop||0)-dt*2);q.o.rotation.y=q.yaw;q.gait+=dt*q.sp*(small?11:5.2);q.legs.forEach((l,i)=>l.rotation.z=Math.sin(q.gait+(i==0||i==3?0:Math.PI))*.5*Math.min(1,q.sp));const peck=!q.to&&!(q.stay>0)&&!q.pet?.sulk&&Math.sin(q.t*.9)>.35?Math.max(0,Math.sin(q.t*(small?7:2.4))):0;q.b.rotation.z=-peck*(small?.42:.10);p.y=Math.abs(Math.sin(q.gait))*.05*Math.min(1,q.sp)+Math.abs(Math.sin(q.hop*Math.PI))*.28}}
+ const spotNear=(p,a)=>{for(let i=0;i<24;i++){const b=i*.7,r=1.5+i*.2,x=p.x+Math.cos(b)*r,z=p.z+Math.sin(b)*r;if(open(x,z)&&free(x,z,...a))return[x,z]}return a};
+ return{ready,root,animal,herd,build,tick,own,sync,shelter,crop,DOOR,get K(){return K},get home(){return home}}}

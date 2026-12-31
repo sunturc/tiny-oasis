@@ -1,0 +1,30 @@
+// size, lean and arm poses shared by both figures
+import * as T from 'three';
+// both of them against the world
+export const SIZE=.86;
+// the whole figure leans back a little towards the high camera, head and body as one, so every turn looks like the showcase
+const LF=new T.Vector3(),LX=new T.Vector3(1,0,0),LY=new T.Vector3(0,1,0),LQ=new T.Quaternion();
+export function lean(q,camQ,yaw){LF.set(0,0,1).applyQuaternion(camQ);LX.set(1,0,0).applyQuaternion(camQ).setY(0).normalize();return q.setFromAxisAngle(LX,-Math.max(0,Math.asin(Math.min(1,LF.y))-.17)).multiply(LQ.setFromAxisAngle(LY,yaw))}
+export const ARMS={ // shoulder (X,Y), arm scale k -> points for the arm on side +1
+ rest:(X,Y,k)=>[[X,Y,0],[X+.20*k,Y-.28*k,.02],[X+.27*k,Y-.54*k,.12]],
+ hold:(X,Y,k)=>[[X,Y,.02],[X+.17*k,Y-.28*k,.14],[X+.07*k,Y-.43*k,.42],[X-.09*k,Y-.38*k,.58]],
+ shy:(X,Y,k)=>[[X,Y,.01],[X+.19*k,Y-.29*k,.12],[X+.04*k,Y-.34*k,.36],[X-.12*k,Y-.24*k,.44]],
+ out:(X,Y,k)=>[[X,Y,0],[X+.25*k,Y-.10*k,.10],[X+.50*k,Y+.04*k,.24]],
+ lead:(X,Y,k)=>[[X,Y,0],[X+.15,Y-.30,.02],[X+.25,Y-.62,.05]],   // Amar, reaching down to Seren's hand
+ give:(X,Y,k)=>[[X,Y,0],[X+.17,Y-.12,.02],[X+.36,Y-.08,.05]],   // Seren, reaching up to Amar's hand
+ round:(X,Y,k)=>[[X,Y,0],[X+.28,Y-.10,-.04],[X+.62,Y-.16,.10]],   // round the shoulders of whoever sits beside
+ jog:(X,Y,k)=>[[X,Y,0],[X+.21*k,Y-.27*k,-.10],[X+.13*k,Y-.30*k,.26]],   // running: elbows bent, fists in front
+ // the couple moments
+ pinch:(X,Y,k)=>[[X,Y,0],[X+.04*k,Y+.05*k,.38],[X-.02*k,Y+.15*k,.86]],
+ grab:(X,Y,k)=>[[X,Y,0],[X+.24*k,Y-.16*k,.03],[X+.58*k,Y-.36*k,.10]],
+ pat:(X,Y,k)=>[[X,Y,0],[X+.08*k,Y+.24*k,.34],[X-.02*k,Y+.62*k,.74]],
+ up:(X,Y,k)=>[[X,Y,0],[X+.34*k,Y+.08*k,0],[X+.62*k,Y+.42*k,.04]],
+ hair:(X,Y,k)=>[[X,Y,0],[X+.44*k,Y+.02*k,.02],[X+.52*k,Y+.52*k,.10]],
+ wide:(X,Y,k)=>[[X,Y,0],[X+.20*k,Y-.02*k,.26],[X+.40*k,Y+.10*k,.60]],
+ hide:(X,Y,k)=>[[X,Y,.02],[X+.24*k,Y+.10*k,.36],[X-.02*k,Y+.52*k,.74]],
+ cheek:(X,Y,k)=>[[X,Y,0],[X+.30*k,Y+.04*k,.24],[X+.18*k,Y+.42*k,.56]],
+ back:(X,Y,k)=>[[X,Y,0],[X+.10*k,Y-.20*k,.34],[X-.12*k,Y-.22*k,.72]],
+ wrap:(X,Y,k)=>[[X,Y,0],[X+.22*k,Y+.02*k,.34],[X-.04*k,Y+.08*k,.84]],   // Amar bowing: both arms round Seren
+ reach:(X,Y,k)=>[[X,Y,0],[X+.20*k,Y+.02*k,.30],[X+.06*k,Y+.16*k,.74]],   // Seren, up to him
+ hug:(X,Y,k)=>[[X,Y,0],[X+.18*k,Y-.14*k,.28],[X+.04*k,Y-.14*k,.62]]};
+export const POSE={wrap:['wrap','wrap'],reach:['reach','reach'],pinch:['pinch','rest'],pinch2:['rest','pinch'],pat:['rest','pat'],palmA:['up','grab'],palmS:['grab','up'],hairflip:['hair','rest'],hairflip2:['rest','hair'],run:['wide','wide'],hide:['hide','hide'],cheeks:['cheek','cheek'],dip:['back','back'],swoon:['out','rest'],swoon2:['rest','out'],yawn:['up','up'],block:['out','out'],rest:['rest','rest'],hold:['hold','rest'],shy:['shy','shy'],out:['out','out'],hug:['hug','hug'],wave:['rest','out'],both:['hold','hold'],work:['hold','hold'],round:['rest','round'],lap:['rest','shy'],linkL:['rest','lead'],linkR:['lead','rest'],giveL:['rest','give'],giveR:['give','rest']};

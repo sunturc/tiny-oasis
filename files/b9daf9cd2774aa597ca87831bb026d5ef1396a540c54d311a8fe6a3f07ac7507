@@ -1,0 +1,12 @@
+// The men who come over the wall one night in Star: known shapes in dark cloth, with a scarf over nose and mouth. No faces, and nobody ever bleeds.
+import * as T from 'three';
+import {clayColor} from './pets.js';
+const LOOK=[['guard',3,'#6b2f3a'],['diver',3,'#33303a'],['poet',3,'#7a5a34'],['guard',3,'#33303a']];
+const colored=(g,c)=>{const k=new T.Color(c),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set([k.r,k.g,k.b],i*3);g.setAttribute('color',new T.BufferAttribute(a,3));return g};
+let clay=null;
+export function makeBandit(F,i=0){const[n,dye,cloth]=LOOK[i%LOOK.length],c=F.makeGuest(n,{dye}),h=c.hs;clay??=clayColor();const M=[];
+ const add=(g,col,x,y,z,rx=0)=>{const m=new T.Mesh(colored(g,col),clay);m.matrixAutoUpdate=false;m.castShadow=false;m.userData.o=new T.Matrix4().makeRotationX(rx).setPosition(x,c.neck+y,z);c.mesh.add(m);M.push(m)};
+ // the scarf: the lower half of a shell round the head, and a hood of the same dark cloth
+ add(new T.SphereGeometry(h*.80,30,14,0,Math.PI*2,Math.PI*.52,Math.PI*.40).scale(1,1.02,1.03),cloth,0,h*.02,h*.02,-.10);
+ add(new T.TorusGeometry(h*.80,h*.055,10,36).rotateX(Math.PI/2).scale(1,1,1.03),cloth,0,-h*.03,h*.02,-.10);
+ const up=c.update;c.update=(...a)=>{up(...a);for(const m of M){m.matrix.multiplyMatrices(c.J[1],m.userData.o);m.matrixWorldNeedsUpdate=true}};c.bandit=1;return c}

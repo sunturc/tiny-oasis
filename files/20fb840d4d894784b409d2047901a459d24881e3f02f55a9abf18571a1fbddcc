@@ -1,0 +1,28 @@
+// Three saved games. The first one is the save everybody already has: its keys never change, so an old save simply is game 1.
+// Which one is played is remembered on this device; every game has its own album and its own copy in the account.
+const PICK='tinyOasisSlot',$=q=>document.querySelector(q),SEASON=['Blossom','Sun','Harvest','Star'],ICON=['rose','palmfan','wheat','moonflower'];
+export const N=3,keys=n=>{const e=n>1?'-'+n:'';return{save:'tinyOasis1'+e,album:'tinyOasisAlbum'+e,decks:'oasisDecks'+e,doc:'save'+e,adoc:'album'+e}};
+export const slot=(()=>{try{const n=+localStorage.getItem(PICK);return n>=1&&n<=N?Math.floor(n):1}catch{return 1}})();
+export const read=n=>{try{const s=JSON.parse(localStorage.getItem(keys(n).save));return s&&s.v==1&&s.day>=1?s:null}catch{return null}};
+export const empty=()=>{for(let n=1;n<=N;n++)if(n!=slot&&!read(n))return n;return 0};
+const once=(k,v)=>{try{if(v===undefined){const r=sessionStorage.getItem(k);sessionStorage.removeItem(k);return r}sessionStorage.setItem(k,v)}catch{}return null};
+// after "Load" the title page is skipped; a new game keeps the sound the player had
+export const loaded=!!once('tinyOasisLoad');export const carried=()=>{try{return JSON.parse(once('tinyOasisCarry'))||{}}catch{return{}}};
+const month=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],p2=n=>String(n).padStart(2,'0');
+export const when=t=>{const d=new Date(t),n=new Date(),y=new Date(n-864e5),c=`${p2(d.getHours())}:${p2(d.getMinutes())}`,is=a=>d.toDateString()==a.toDateString();return is(n)?`today, ${c}`:is(y)?`yesterday, ${c}`:`${d.getDate()} ${month[d.getMonth()]}, ${c}`};
+const season=s=>{const a=s.sea?.gate?s.day-(s.sea.s0||1):-1;return a<0?null:[Math.floor(a/14)%4,a%14+1]};
+// q: D, save, stop (nothing may be written any more), sheet, snd, icon, cloud (null or a function: name of a document -> the document)
+export function makeSlots(q){
+ const go=()=>{$('#fade').classList.add('on');setTimeout(()=>location.reload(),350)},point=n=>{q.save();q.stop();localStorage.setItem(PICK,n)};
+ const load=n=>{point(n);once('tinyOasisLoad','1');go()};
+ const fresh=n=>{const{sound,music,pace}=q.D;point(n);for(const k of['save','album','decks'])localStorage.removeItem(keys(n)[k]);once('tinyOasisCarry',JSON.stringify({sound,music,pace}));once('tinyOasisNew','1');go()};
+ // the game that is played now, copied into another place; play goes on where it was
+ async function copy(n){q.save();const a=keys(slot),b=keys(n),s={...q.D,at:Date.now()};localStorage.setItem(b.save,JSON.stringify(s));for(const k of['album','decks']){const v=localStorage.getItem(a[k]);v==null?localStorage.removeItem(b[k]):localStorage.setItem(b[k],v)}
+  const c=q.cloud();if(c)try{await c(b.doc).set({json:JSON.stringify(s)});await c(b.adoc).set({json:localStorage.getItem(b.album)||'{}'})}catch{}}
+ // a game played on another device is newer there: fetch it before the list is shown
+ async function fetch_(){const c=q.cloud();if(!c)return false;let any=false;for(let n=1;n<=N;n++)if(n!=slot)try{const s=await c(keys(n).doc).get();if(!s.exists)continue;const j=s.data().json,o=JSON.parse(j);if(o.v==1&&o.at>(read(n)?.at||0)+1500){localStorage.setItem(keys(n).save,j);any=true}}catch{}return any}
+ function open(){let ask=0,said='';const p=q.sheet('Saved games','','slots');
+  const draw=()=>{$('#sheet .in').innerHTML=Array.from({length:N},(_,i)=>{const n=i+1,me=n==slot,s=me?q.D:read(n),e=s&&season(s);return`<div class="slot${me?' on':''}"><img alt="" src="${q.icon(s?e?ICON[e[0]]:'mint':'seedmint')}"><div><b>${s?`Game ${n}, day ${s.day}`:`Game ${n}`}</b><small>${s?`${e?`${SEASON[e[0]]} ${e[1]} of 14, `:''}${s.coins} coins, ${s.hearts} hearts`:'Empty'}</small>${s?`<small>${me?'You are playing this one':`Last played ${when(s.at)}`}</small>`:''}</div><span>${me?'':s?`<button data-load="${n}" class="go">Load</button><button data-copy="${n}" class="${ask==n?'warn':''}">${ask==n?'Replace it?':'Save here'}</button>`:`<button data-new="${n}" class="go">New game</button><button data-copy="${n}">Save here</button>`}</span></div>`}).join('')+`<p class="foot">${said||'Every game saves by itself. "Save here" keeps a copy of the game you are playing.'}</p>`;
+   for(const b of document.querySelectorAll('#sheet .in button'))b.onclick=async()=>{const d=b.dataset;q.snd.pop();if(d.load)return load(+d.load);if(d.new)return fresh(+d.new);const n=+d.copy;if(read(n)&&ask!=n){ask=n;return draw()}ask=0;await copy(n);said=`Saved in game ${n}.`;draw()}};
+  draw();fetch_().then(a=>a&&!$('#sheet').hidden&&$('#sheet').classList.contains('slots')&&draw());return p}
+ return{open,fresh,load}}

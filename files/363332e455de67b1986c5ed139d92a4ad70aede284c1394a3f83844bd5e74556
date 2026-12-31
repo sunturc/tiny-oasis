@@ -1,0 +1,25 @@
+// The colours of the four seasons, for everything under the sky: leaves, bushes, palms, grass, sand and what lies on the ground.
+// looks.js sets the numbers, sky.js puts them into every surface.
+import * as T from 'three';
+const c=h=>new T.Color(h),V=(...a)=>new T.Vector4(...a);
+export const SEA={
+ seaA:{value:c('#fff')},seaB:{value:c('#fff')},seaC:{value:c('#fff')},   // leaves of the fruit and garden trees: two colours, and the flowers on them
+ seaP:{value:c('#fff')},seaG:{value:c('#fff')},seaS:{value:c('#fff')},   // palms and bushes, grass, sand (multiplied)
+ seaD:{value:c('#fff')},seaE:{value:c('#fff')},                          // two colours of what has fallen on the ground
+ seaT:{value:c('#fff')},seaY:{value:c('#fff')},seaW:{value:V(0,0,0,0)},seaM:{value:0},   // tips of the palm leaves, floor of the courtyard (multiplied), water of the lake and how much, how far the grass spreads
+ seaK:{value:V(0,0,0,0)},                                                // how much: trees, palms, bushes, grass
+ seaQ:{value:V(0,0,0,0)}};                                               // flowers on trees, flowers on bushes, fallen on the ground, sparkle on the lake
+export const SEAGL=`uniform vec3 seaA,seaB,seaC,seaP,seaG,seaS,seaD,seaE,seaT,seaY;uniform vec4 seaK,seaQ,seaW;uniform float seaM;
+ vec3 seaH(vec3 p){return fract(sin(vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6))))*43758.5453);}
+ float seaGreen(vec3 c){return smoothstep(1.08,1.45,c.g/max(c.r,1e-4))*smoothstep(1.45,1.9,c.g/max(c.b,1e-4));}
+ vec3 seaTo(vec3 c,vec3 t){return t*clamp(dot(c,vec3(.3,.59,.11))/.17,.30,1.75);}
+ // k: which material, .4 trees, .25 palms, .1 bushes
+ vec3 seaLeaf(vec3 c,vec3 w,float k,float far_){bool tr=k>.32&&k<.48,pa=k>.18&&k<.32,bu=k>.04&&k<.18;if(k>.02&&k<.04)return mix(c,seaTo(c,seaG),seaGreen(c)*seaK.w);if(!(tr||pa||bu))return c;float g=seaGreen(c),n=sin(w.x*1.7+w.y*1.1)+sin(w.z*1.9-w.y*.8+w.x*.6);
+  if(pa)return mix(c,seaTo(c,mix(seaP,seaT,smoothstep(1.0,2.7,far_))),g*seaK.y);
+  vec3 o=mix(c,seaTo(c,mix(seaA,seaB,smoothstep(-.7,.7,n))),g*(tr?seaK.x:seaK.z));float q=tr?seaQ.x:seaQ.y;
+  if(q>0.){vec3 s=w*(tr?2.5:3.4),i=floor(s),r=seaH(i);float d=length(fract(s)-.3-.4*r);o=mix(o,seaC*(.82+.3*r.z),step(1.-q,r.x)*(1.-smoothstep(.24,.30,d))*smoothstep(.0,.25,g+.05));}return o;}
+ float seaMeadow(float k,float n){return seaM<.01?k:max(k,smoothstep(.72-.42*seaM,.80-.42*seaM,n));}
+ vec3 seaGrass(vec3 g){return mix(g,seaTo(g,seaG),seaK.w);}
+ // petals or leaves on the ground: small ovals, thick in some places and none in others
+ vec3 seaFall(vec3 c,vec2 p,float n){if(seaQ.z<.01)return c;for(int j=0;j<2;j++){vec2 s=p*(j==0?2.1:2.9)+float(j)*7.3,i=floor(s);vec3 r=seaH(vec3(i,float(j)));float a=r.z*6.28;vec2 d=fract(s)-.3-.4*r.xy;d=vec2(d.x*cos(a)+d.y*sin(a),(d.y*cos(a)-d.x*sin(a))*1.9);float on=step(1.-seaQ.z*smoothstep(.36,.62,n),r.y);c=mix(c,mix(seaD,seaE,step(.5,r.z)),on*(1.-smoothstep(.17,.21,length(d))));}return c;}
+`;
