@@ -1,0 +1,59 @@
+// The test game: a second save with a panel to jump to any season, day, hour or part of the story. The real save is never read or written here,
+// apart from one copy at the start. Ctrl + Alt + D (Mac: Control + Option + D) opens it, also on the title page; ?dev in the address does the same.
+// It ends with the button "Back to the real game" or when the game is closed.
+import {keys,slot} from './slots.js';
+const K_=keys(slot),FLAG='tinyOasisDev',JUMP='tinyOasisJump',REAL=K_.save,SS=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch{}return null};
+if(/[?&]dev\b/.test(location.search)&&!SS(FLAG)){SS(FLAG,'1')}
+export const DEV=!!SS(FLAG),KEY=DEV?'tinyOasisTest':REAL,ALBUM=DEV?'tinyOasisTestAlbum':K_.album,DECKS=DEV?'tinyOasisTestDecks':K_.decks;
+// after a jump the title page is skipped
+export const jumped=DEV&&!!SS(JUMP);
+const copy=()=>{for(const[a,b]of[[REAL,'tinyOasisTest'],[K_.album,'tinyOasisTestAlbum'],[K_.decks,'tinyOasisTestDecks']]){const v=localStorage.getItem(a);v==null?localStorage.removeItem(b):localStorage.setItem(b,v)}};
+if(DEV)try{if(localStorage.getItem(KEY)==null)copy()}catch{}
+// other files can add rows of their own: MORE.push(['Title',[['Button',D=>{...change the save...},'live', 'load' or 'play',go],...]]). The first days count as done, so a row works in a new game too.
+// live = at once, load = the page loads again first (always so when there is a go, or in the first days), play = the button does everything itself. go = where to be afterwards: a place ('valley') or async g=>{...}
+export const MORE=[];
+const OPEN_=[['Water the mint',0],['Plant the roses',1],['Give the seeds water',2],['Pick mint',3],['Make tea',4],['First bedtime',5],['Push the stone',6],['The water is back',8]];
+const FAR=[[0,'First morning'],[1,'First letter'],[2,'The kitchen'],[3,'The bitter cup'],[4,'Rose Bath alone'],[5,'A thin letter'],[6,'The heir'],[7,'One line'],[8,'No letter'],[9,'Boat Race alone'],[10,'The brides'],[11,'Old letters'],[12,'Night at the gate'],[13,'A ring'],[14,'The empty plate'],[15,'The empty road'],[16,'The rider'],[17,'One bag'],[18,'One lantern'],[19,'He comes home']];
+const home_=d=>{d.folk??={met:{},f:{}};d.folk.met.K=d.folk.met.J=1;if(!d.kin?.home)d.kin={b:14,seen:['friend','tent'],n:0,room:3,home:4,morn:1}};
+const TALE={lion:'The lion',zayan:'Zayan arrives',zother:'Zayan in the shade',hot:'The hot night',race:'Boat Race',tiger:'The tiger',storm:'The great storm',deed:'The paper',table:'The Long Table',wolf:'The wolf',bandits:'The bandits',wax:'The wax seal',cloth:'The wedding cloth',last:'The loose tile',lantern:'Lantern Night',leave:'Amar leaves',ras1:'Rashid arrives',rastea:'Tea with Rashid'};
+const KIN=[['Not met yet'],['Met, 0 points',0],['Friends, 4',4],['Tent talk, 8',8],['Room to repair, 11',11],['Move in tonight',12],['Living here',13]],SEASONS=['Blossom','Sun','Harvest','Star'],HOURS=[6.5,8,12,15,17.5,18.5,20,21.5],FLOORS=[1,5,10,15,25,35,45,49];
+const clock=h=>`${h|0}:${h%1?'30':'00'}`;
+// everything of the first days is done, so that the rest of the game is open
+function base(D){D.step=8;D.ev.cub??=1;D.ev.pots??=1;D.ev.chest??=1;D.ev.storm??=3;D.coat??='black';D.kit||=1;D.sea??={};D.sea.s0??=1;D.sea.gate||=1;D.cave.on||=1;for(const t of['own','sky','pots','w-storm','w-rain','storm1','up0'])if(!D.said.includes(t))D.said.push(t)}
+// morning of the wanted day; what the story had before that day has happened
+function toDay(D,n,EV,upTo){base(D);delete D.away;const y=D.yr??={};y.done={};y.who={};y.last=0;delete y.f;delete y.sn;delete y.tab;delete y.today;for(const e of EV)if(upTo?EV.indexOf(e)<EV.indexOf(upTo):e.t<n)y.done[e.id]=D.sea.s0+Math.min(n-1,e.t);D.day=D.sea.s0+n-1;D.min=1380;D.dig=null;D.wish=null;D.life.tr=null;D.life.trDay=D.day+1;D.sea.fest=0;D.sea.mkt=0;delete D.scard}
+export function makeDev(g){const{st,hint}=g,day=()=>g.day,D=()=>day().D;let open=false;
+ const reload=()=>setTimeout(()=>location.reload(),60),enter=()=>{if(!DEV){SS(FLAG,'1');day().save();reload();return}toggle()};
+ addEventListener('keydown',e=>{if(e.code!='KeyD'||!e.ctrlKey||!e.altKey||e.repeat)return;e.preventDefault();e.stopImmediatePropagation();enter()},true);
+ if(!DEV)return{tick(){}};
+ const css=document.createElement('style');css.textContent='#devtag{position:fixed;z-index:8;left:50%;bottom:6px;translate:-50%;height:30px;padding:0 14px;border-radius:15px;background:#4b2f2a;color:#fff8ee;font-weight:700;font-size:14px}#sheet.dev section{width:min(760px,96vw)}#sheet.dev .in{max-height:min(74vh,700px)}.dev h3{margin:14px 0 6px;font-size:16px;font-weight:800}.dev h3:first-child{margin-top:0}.dev .chips{display:flex;flex-wrap:wrap;gap:7px}.dev .chips button,.dev .chips select{font:inherit;height:36px;padding:0 13px;border:0;border-radius:18px;background:#fbdfb8;color:#4b2f2a;font-weight:700;font-size:14.5px}.dev .chips button.on{background:#007f6a;color:#fff8ee}.dev .chips button.go{background:#f4275e;color:#fff8ee}.dev .chips button:hover{filter:brightness(1.05)}';document.head.append(css);
+ const tag=document.createElement('button');tag.id='devtag';tag.textContent='Test game. Open the panel';tag.onclick=()=>toggle();document.body.append(tag);
+ let pick={s:0,d:1,y:0};
+ // change the save and load the game again; how: 'day' lets the night pass first, so the morning is a real one
+ const load=(f,how='here',min,to)=>{f(D());if(D().me)st.me=D().me;day().save();SS(JUMP,JSON.stringify({how,min,to}));document.querySelector('#fade').classList.add('on');reload()};
+ const live=f=>{f(D());day().hud();day().dress();day().save()};
+ function toggle(){if(open){day().shut();return}if(st.panel||g.film()){hint('Close the other window first',3);return}if(st.busy)hint('A scene is running. A jump ends it',3);
+  const y=day().year,yd=y.yd();pick={s:y.ss(),d:y.sd(),y:Math.min(1,Math.max(0,yd)/56|0)};open=true;const p=day().sheet('Test game','','dev');const act=[],B=(t,f,c='')=>`<button class="${c}" data-n="${act.push(f)-1}">${t}</button>`,row=(t,h)=>`<h3>${t}</h3><div class="chips">${h}</div>`;
+  const draw=()=>{act.length=0;const d=D(),k=d.kin,kn=!d.folk?.met?.K?0:k?.home?6:k?.room?5:k?.b>=11?4:k?.b>=8?3:k?.b>=4?2:1,L=f=>()=>{live(f);draw()},go=p=>()=>{day().shut();setTimeout(()=>day().travel(p),40)};
+   const sel=(id,o,v)=>`<select data-s="${id}" aria-label="${{s:'Season',d:'Day',y:'Year'}[id]}">${o.map((t,i)=>`<option value="${i}" ${i==v?'selected':''}>${t}</option>`).join('')}</select>`;
+   document.querySelector('#sheet .in').innerHTML=
+    row(`Season and day (now: ${SEASONS[y.ss()]} ${y.sd()}, day ${d.day})`,sel('s',SEASONS,pick.s)+sel('d',Array.from({length:14},(_,i)=>`Day ${i+1}`),pick.d-1)+sel('y',['Year 1','Year 2'],pick.y)+B('Go to this morning',()=>{const n=pick.y*56+pick.s*14+pick.d-1;load(d=>toDay(d,n,y.EV),'day')},'go'))+
+    row('Hour, straight away',HOURS.map(h=>B(clock(h),L(d=>d.min=h*60))).join(''))+
+    row('Weather, straight away',[['Clear',null],['Rain','rain'],['Sandstorm','storm']].map(([t,w])=>B(t,L(d=>d.sky=w?[w,d.min-30,d.min+240]:null))).join(''))+
+    row('Go to',[['Courtyard','out'],['Palace','in'],['Valley','valley'],['Terrace','up']].map(([t,p])=>B(t,go(p))).join(''))+
+    row('First days',OPEN_.map(([t,s])=>B(t,()=>load(d=>{const f={v:1,at:Date.now(),me:d.me,sound:d.sound,music:d.music,step:s,day:s>=6?2:1,min:s==5?1200:s==4?960:540,seeds:3,ev:{},said:[]};if(s>=2)f.beds={8:{k:'rose',age:s>=6?1:0,wet:s>2?1:0}};if(s>=4)f.bag={mint:1};if(s==8)f.ev={cub:2};for(const k in d)if(!(k in f)&&!['bag','chest','mat','cave'].includes(k))delete d[k];Object.assign(d,{bag:{},chest:{},beds:{},coins:0,hearts:0,can:6,old:{wet:0,picked:0},found:[],out:[],wear:{},life:{},cave:{on:0,f:{},deep:0,lift:0,gate:0},mat:{stone:0,copper:0,clay:0,gem:0,wood:0,fibre:0},nodes:{d:0,t:[]},kit:0,pick:0,pace:18},f)}))).join(''))+
+    row('Story of the year. Starts on its day, at its hour',y.EV.map(e=>B(TALE[e.id]||e.id,()=>load(d=>{toDay(d,e.id=='leave'?56:e.id=='ras1'?159:e.id=='rastea'?160:e.t,y.EV,e);if(e.ok||e.who=='R')home_(d);if(e.ok&&e.id[0]=='r'||e.who=='R')d.away={on:0,i:19,y0:1,back:1}},'day',Math.max(8,e.h[0])*60+2),y.next()?.id==e.id?'on':'')).join(''))+
+    row('The year without Amar',FAR.map(([i,t])=>B(t,()=>load(d=>{toDay(d,57+(i/5|0)*14+[1,2,3,4,14][i%5]-1,y.EV);home_(d);for(const e of y.EV)if(e.id[0]!='r'||e.id=='race')d.yr.done[e.id]=1;d.day--;d.away={on:1,i:i-1,y0:d.sea.s0+56,done:1,sent:i};d.me='S'},'day',i==19?1202:i==12?1202:i==14?932:480),d.away?.on&&d.away.i==i?'on':'')).join(''))+
+    row('Cal and Rigel',KIN.map(([t,b],i)=>B(t,()=>load(d=>{base(d);d.folk??={met:{},f:{}};if(!i){delete d.kin;delete d.folk.met.K;delete d.folk.met.J;return}d.folk.met.K=d.folk.met.J=d.day-1;d.kin={b,seen:b>4&&i>3?['friend','tent']:b>4?['friend']:[],n:0};if(i>=5)d.kin.room=d.day;if(i==5){d.min=Math.min(d.min,960);d.dig=null}if(i==6){d.kin.home=d.day-2;d.kin.morn=1}}),i==kn?'on':'')).join(''))+
+    row('The old waterway, deepest floor',FLOORS.map(n=>B(`Floor ${n}`,L(d=>{base(d);d.cave.deep=n;d.cave.trips=Math.max(1,d.cave.trips||0);d.cave.lift=n>=5?1:0;d.cave.lift0=1;d.cave.gate=n>10?1:0;d.cave.gate0=n>=10?1:0}),d.cave.deep==n?'on':'')).join(''))+
+    row('Bag',B('1000 coins',L(d=>d.coins+=1000))+B('20 hearts',L(d=>d.hearts+=20))+B('20 of every material',L(d=>{for(const k in d.mat)d.mat[k]+=20}))+B('10 of everything to eat',L(d=>{for(const k in d.bag)d.bag[k]=(d.bag[k]||0)+10}))+B('All beds ripe',L(d=>{for(const i in d.beds)d.beds[i].age=9})))+
+    MORE.map(([t,L_])=>row(t,L_.map(([n,f,how,go_])=>B(n,how=='play'?()=>f(D()):()=>{const f_=d=>{base(d);d.ev.make??=d.day;f(d)};if(how=='load'||go_||D().step<8)load(f_,'here',0,[t,n]);else{live(f_);day().shut();hint('Now: '+n,4)}})).join(''))).join('')+
+    row('This test game',B('Copy the real game into it again',()=>{SS(JUMP,JSON.stringify({how:'copy'}));reload()})+B('Back to the real game',()=>{day().save();SS(FLAG,null);SS(JUMP,null);reload()},'go'))+'<p class="foot">The real game stays exactly as it is. Closing the game also ends the test.</p>';
+   for(const b of document.querySelectorAll('#sheet .in [data-n]'))b.onclick=()=>act[+b.dataset.n]();for(const s of document.querySelectorAll('#sheet .in select'))s.onchange=()=>pick[s.dataset.s]=+s.value+(s.dataset.s=='d'?1:0)};
+  draw();p.then(()=>open=false)}
+ // the second half of a jump, once everything is loaded
+ async function resume(){let j=null;try{j=JSON.parse(SS(JUMP))}catch{}SS(JUMP,null);if(!j)return;const d=day();
+  if(j.to){const go=MORE.find(m=>m[0]==j.to[0])?.[1].find(b=>b[0]==j.to[1])?.[3];await Promise.all([d.year.ready,d.season.ready,d.life.ready,d.valley.ready,d.cave.ready]);let t='';if(typeof go=='string'){await d.travel(go);const me=st.me,o=me=='A'?'S':'A',a=g.pos(me);if(!D().away?.on){d.at[o]=go;d.route[o]=null;g.ch[o].root.visible=true;g.pos(o).set(a.x+1.5,a.y,a.z+.4)}}else t=await go?.(g);setTimeout(()=>hint(typeof t=='string'&&t||'Now: '+j.to[1],7),5000)}if(j.how=='day'){await Promise.all([d.year.ready,d.season.ready,d.life.ready]);const m=D().coins;d.nextDay(0);D().coins=m;if(j.min)D().min=j.min;d.dress();d.hud();d.awake();d.save();hint(`${SEASONS[d.year.ss()]}, day ${d.year.sd()}`,4)}}
+ return{resume,toggle}}
+// a wish to start again from the real save has to happen before anything is loaded
+if(jumped)try{if(JSON.parse(SS(JUMP)).how=='copy')copy()}catch{}

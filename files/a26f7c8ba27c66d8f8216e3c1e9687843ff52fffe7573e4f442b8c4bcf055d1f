@@ -1,0 +1,16 @@
+// What this saved game has already read or watched. Leaving a talk (X, Esc) and skipping a film only work with things that are known.
+// Every spoken line is remembered by a short number made from its words, in the save itself (D.seen), so each saved game has its own memory.
+const LEN=5,num=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);h^=h>>>13;h=Math.imul(h,1540483477);h^=h>>>15;return((h>>>0)%60466176).toString(36).padStart(LEN,'0')};
+// numbers inside a line (coins, days) do not make it a new one
+const word=l=>l[0]+l[1].replace(/\d+/g,'#');
+// D: the save, decks: which of the shuffled talks are still to come, all: the test game may skip everything
+export function makeSeen({D,decks,all}){let was=null,had=new Set();
+ const set=()=>{const d=D(),s=d?.seen||'';if(s!==was){was=s;had=new Set();for(let i=0;i<s.length;i+=LEN)had.add(s.substr(i,LEN))}return had};
+ const add=w=>{const d=D(),n=num(w);if(!d||set().has(n))return;had.add(n);was=d.seen=(d.seen||'')+n};
+ const has=w=>set().has(num(w)),thought=l=>l[1][0]=='(';
+ // a talk is known once every line of it was read. Thoughts differ with whoever is played, so they only count when there is nothing else
+ const known=L=>{if(api.all||api.free)return true;if(!L?.length)return false;const T=L.filter(l=>!thought(l));return(T.length?T:L).every(l=>has(word(l)))};
+ // saves from before this file: of every shuffled pile, the talks that are no longer in it have been read
+ if(!decks['~0'])decks['~0']=Object.fromEntries(Object.entries(decks).filter(([,d])=>Array.isArray(d)).map(([k,d])=>[k,d.slice()]));
+ const old=(id,L)=>{const o=decks['~0'],left=o[id];if(!left||!D())return;delete o[id];L.forEach((t,i)=>{if(left.includes(i)||!Array.isArray(t))return;for(const l of Array.isArray(t[0])?t:[t])if(typeof l?.[1]=='string')add(word(l))})};
+ const api={all,/* true while the album shows a memory again */free:false,known,old,line:l=>add(word(l)),mark:k=>add('~'+k),marked:k=>api.all||api.free||has('~'+k)};return api}

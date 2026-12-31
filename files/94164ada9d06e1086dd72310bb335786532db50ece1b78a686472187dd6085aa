@@ -1,0 +1,141 @@
+// The cheesy couple moments. Each one is a little scene around a spot: both walk there, take their places, and act it out.
+// Any walking input stops a scene at once; the partner sometimes starts one when the player stands still near a spot.
+import * as T from 'three';
+import L from './layout.js';
+import {CIRC,BOXES,BOUNDS,FOUNTAIN,CROW} from './palace.js';
+import {MOMENTS} from './lines.js';
+import {HUG} from './story.js';
+import {LONG} from './season-lines.js';
+import {MARRIED} from './married-lines.js';
+import {startDance,BEATS} from './dance.js';
+import {where as place} from './room.js';
+import {DANCE as NB} from './bazaar-lines.js';
+import {air} from './sky.js';
+const spot=n=>L.items.filter(i=>i[0].startsWith(n)).map(i=>[i[1],i[2]]);
+const PALMS=spot('palm').filter(([x,z])=>x>BOUNDS.x0&&x<BOUNDS.x1&&z>BOUNDS.z0&&z<BOUNDS.z1),LAMPS=spot('lantern'),ARCHES=spot('arch'),BRIDGES=L.BR;
+const STOP=Symbol(),TAU=Math.PI*2,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+// room to stand at a point, not counting the thing the scene is about
+const free=(x,z,own)=>x>BOUNDS.x0+.6&&x<BOUNDS.x1-.6&&z>BOUNDS.z0+.6&&z<BOUNDS.z1-.6&&!CIRC.some(([a,b,r])=>!(own&&Math.hypot(a-own[0],b-own[1])<.1)&&Math.hypot(a-x,b-z)<r+.55)&&!BOXES.some(b=>x>b.x0-.55&&x<b.x1+.55&&z>b.z0-.55&&z<b.z1+.55);
+
+export function moments(g){const{ch,pos,st,mood,lines,puff,top,wait,scene}=g,seen={};let m=null;
+ const line=id=>{const L=g.draw('m-'+id,MOMENTS[id]);if(m)m.text=(m.text||[]).concat(L);return L};
+   // seen before: its words, or the scene itself when nobody speaks
+   const known=()=>!!m&&(m.text?g.seen.known(m.text):g.seen.marked('m-'+m.id));
+ // ---- drops that fly in slow motion
+ const N=36,drops=new T.InstancedMesh(new T.SphereGeometry(1,10,8),new T.MeshBasicMaterial({color:'#bfeeff',transparent:true,opacity:.92}),N),D=[],M=new T.Matrix4(),Q=new T.Quaternion(),s3=new T.Vector3(),UP=new T.Vector3(0,1,0),dir=new T.Vector3();drops.visible=false;drops.frustumCulled=false;scene.add(drops);
+ function fling(from,side,n=N){drops.visible=true;D.length=0;for(let i=0;i<n;i++){const u=i/n,a=.35+u*2.1;D.push({p:from.clone().add(new T.Vector3(side.x*Math.cos(a)*.9,.55*Math.sin(a),side.z*Math.cos(a)*.9)),v:new T.Vector3(side.x*Math.cos(a)*2.6+(Math.random()-.5)*.5,1.5+Math.sin(a)*2.6,side.z*Math.cos(a)*2.6+(Math.random()-.5)*.9),r:.03+Math.random()*.045,t:-u*.25})}}
+ function rain(dt){if(!drops.visible)return;let any=false;for(let i=0;i<N;i++){const d=D[i];if(d&&(d.t+=dt)>0&&d.p.y>.05){any=true;d.v.y-=3.4*dt;d.p.addScaledVector(d.v,dt);dir.copy(d.v).normalize();Q.setFromUnitVectors(UP,dir);M.compose(d.p,Q,s3.set(d.r,d.r*1.6,d.r))}else{if(d&&d.t<=0)any=true;M.makeScale(0,0,0)}drops.setMatrixAt(i,M)}drops.instanceMatrix.needsUpdate=true;if(!any)drops.visible=false}
+ // ---- the frame of a scene: x to the right and z towards the camera, seen from angle a
+ const wx=(a,x,z)=>[x*Math.cos(a)+z*Math.sin(a),z*Math.cos(a)-x*Math.sin(a)];
+ const put=(k,x,z,yaw)=>{const[dx,dz]=wx(m.a,x,z);m.at[k]=[m.c[0]+dx,m.c[1]+dz];if(yaw!=null)m.yaw[k]=m.a+yaw};
+ const act=(k,x=0,z=0,l1=0,l2=0,lift=0,nod=0,bow=0)=>{const[dx,dz]=wx(m.a,x,z);ch[k].act=[dx,dz,l1,l2,lift,nod,bow]};
+ // the hug: Amar bends down to him, Seren stays on his feet. u: how far they are, w: the sway
+ const embrace=(u=1,w=0)=>{pose('A','wrap');pose('S','reach');put('A',-1.0+.25*u,-.10,1.25);put('S',.95-.25*u,.12,-1.25);act('A',w,0,0,0,0,-.15*u,.45*u);act('S',.10*u+w,0,0,0,0,.10*u,-.42*u)};
+ const pose=(k,p)=>ch[k].setPose(p),face=(k,f,s=30)=>mood(k,f,s);
+ // each run has its own token: a stopped scene can never wake up inside the next one
+ const scenes=me=>{const check=()=>{if(m!==me||me.over)throw STOP},hold=async s=>{await wait(s);check()};
+ const say=async(L,f)=>{const p=lines(L,f);await p;check()};
+ // walk to the places first; the last bit is a glide, so nobody ever jumps
+ async function enter(A,S,gap=0){const go={A,S};for(const k of'AS'){const[x,z,y]=go[k],[dx,dz]=wx(m.a,x,z),l=Math.hypot(x,z)||1,[ox,oz]=gap?wx(m.a,x/l*Math.max(l,gap),z/l*Math.max(l,gap)):[dx,dz];m.want[k]=[m.c[0]+dx,m.c[1]+dz,m.a+y];g.walkTo(k,m.c[0]+ox,m.c[1]+oz)}
+  await g.arrive();check();m.lock=true;for(const k of'AS'){const[x,z,y]=m.want[k];m.at[k]=[x,z];m.yaw[k]=y}await hold(.35)}
+ // the dance itself, on the beat of the evening song. Amar forgets to stand properly
+ async function veilRun(at){const D=startDance(ch.S,g.scene,at,m.a);m.veil=D;m.at.S=null;m.yaw.S=null;const t0=m.veil0=g.now();let last=t0,h=0;m.run=()=>{const t=g.now()-t0,dt=Math.min(.05,g.now()-last);last=g.now();for(const s of D.scarves)s.m.material.uniforms.dim.value.copy(air.lit.value);D.tick(dt,Math.min(BEATS-.01,t*112/60),g.camQ());if(t>h){h+=2.4;puff(h%4.8<2.4?'note':'star',top('S'),1);if(h>6&&h<17)puff('heart',top('A'),1)}};
+  face('S','happy',BEATS*60/112);face('A','surprised',2.5);await hold(3);face('A','lovestruck',20);act('A',.05,0,0,0,0,.02);await hold(9);act('A',0,.10,0,0,0,.04);await hold(BEATS*60/112-12.4);m.run=null;m.at.S=[pos('S').x,pos('S').z];m.yaw.S=ch.S.yaw;await hold(1);D.stop();m.veil=null;g.tune(null);ch.S.setPose('shy');act('A')}
+ return{
+  async pinch(){const L=line('pinch');await enter([-1.25,.3,.95],[1.0,.1,-.75]);face('A','teasing');const p=lines(L.slice(0,1));await hold(1.1);
+   put('A',-1.06,.46,1.12);put('S',1.12,.10,-.86);pose('A','pinch');act('A',.12,.02,0,0,0,.04);await hold(.45);pose('S','shy');face('S','flustered');act('S',.10,-.02);ch.S.hop=.5;
+   for(let i=0;i<5;i++){act('S',.10+(i%2?.07:-.07),-.02,0,0,0,.04);act('A',.12+(i%2?.05:-.03),.02,0,0,0,.04);await hold(.2)}
+   await p;check();await say(L.slice(1),[{},{A:'laughing'}]);pose('A','rest');act('A');put('A',-1.2,.35,.8);puff('heart',top('S'),4);await hold(.7)},
+  // Seren looks after him: on tiptoe, patting the sultan's head
+  async pamper(){const L=line('pamper');await enter([-1.1,.15,.8],[1.05,.35,-.8]);face('S','happy');put('A',-1.02,.30,1.0);put('S',1.18,.04,-1.08);act('A',.06,.03,0,0,-.10,.24);act('S',-.05,0,0,0,.22);pose('S','pat');pose('A','rest');const p=lines(L);await hold(.7);face('A','sleepy',4);
+   for(let i=0;i<9;i++){act('S',-.05+(i%2?.04:-.03),0,0,0,.20+(i%2?.05:0));await hold(.22)}puff('heart',top('A'),3);for(let i=0;i<5;i++){act('S',-.05+(i%2?.04:-.03),0,0,0,.20);await hold(.24)}face('A','lovestruck',5);await p;check();pose('S','shy');act('S');act('A');put('S',.95,.3,-.6);await hold(.5)},
+  // Seren steals a kiss, and only then notices what he has done
+  async kiss(){const L=line('kiss');await enter([-.95,.1,.55],[1.15,.3,-.8]);face('S','shy');await say(L.slice(0,2),[{},{A:'calm'}]);
+   pose('S','both');put('A',-.90,0,.28);put('S',.83,.36,-1.40);act('S',0,0,0,.3,.53,-.17);act('A',-.01,0,0,0,-.12,.08);face('S','happy',2);await hold(.55);puff('heart',top('A'),5);face('A','surprised',2);await hold(.6);
+   put('S',1.12,.32,-.45);put('A',-.98,0,.4);act('S',.12,.02);pose('S','hide');act('A');ch.S.hop=.6;const p=lines(L.slice(2),[{S:'flustered',A:'lovestruck'},{S:'flustered'}]);await hold(1.2);puff('heart',top('S'),4);await p;check();pose('S','shy');act('S');await hold(.4)},
+  // a long hug: whoever wanted it walks in with open arms, then they sway a little and forget to let go
+  async hug(){const by=m.by||g.st.me,L=g.draw('m-hug'+by,HUG[by]);await enter([-1.2,.2,1.15],[1.15,.3,-1.15]);face(by,by=='A'?'lovestruck':'shy');pose(by,by=='A'?'block':'both');await hold(.45);
+   // heads are wide: the feet keep their distance, and the tall one comes down
+   m.glide=4;const t0=g.now();m.run=()=>{const t=g.now()-t0;embrace(ease(Math.min(1,t/.9)),Math.sin(t*1.7)*.035)};await hold(.55);face('S','flustered',2);face('A','lovestruck');puff('heart',top('S'),4);await hold(.8);
+   await say(L,[{},{}]);face('S','happy');face('A','sleepy');puff('heart',top('A'),3);await hold(1.3);m.run=null;act('A');act('S');put('A',-1.05,.2,.8);put('S',.95,.3,-.7);pose('A','rest');pose('S','shy');await hold(.5)},
+  // the longer kiss: closer, quieter, and nobody lets go
+  async long(){const by=m.by||g.st.me,L=g.draw('m-long'+by,LONG[by]),kissAt=by=='A'?2:3;await enter([-1.1,.12,1.2],[1.05,.22,-1.2]);m.zoom=.58;face('A','lovestruck');face('S','shy');await say(L.slice(0,kissAt));
+   pose('A','wrap');pose('S','reach');m.glide=3.2;const t0=g.now(),kiss=()=>{const w=Math.sin((g.now()-t0)*1.1)*.02,u=ease((g.now()-t0)/1.1);put('A',-1.42,0,1.40);put('S',1.10,.05,-1.36);act('A',w,0,0,0,0,-.36*u,.76*u);act('S',w,0,0,0,0,-.25*u)};m.run=kiss;m.zoom=.46;await hold(.9);face('S','happy',8);face('A','sleepy',8);for(let i=0;i<5;i++){puff('heart',top(i%2?'A':'S'),2);await hold(.75)}
+   m.run=null;m.glide=4;act('A',-.06,0);act('S',.06,0);put('A',-.98,.12,.85);put('S',.96,.22,-.85);pose('S','hide');face('S','flustered',5);face('A','lovestruck',6);m.zoom=.62;await hold(.6);puff('heart',top('S'),4);await say(L.slice(kissAt));pose('A','rest');pose('S','shy');await hold(.4)},
+  // Amar bends down and kisses his forehead
+  async forehead(){const L=g.draw('m-forehead',MARRIED.forehead);await enter([-1.08,.05,1.1],[1.0,.2,-.95]);m.zoom=.62;await say(L.slice(0,2));pose('A','wrap');pose('S','shy');m.glide=4;put('A',-.93,-.10,1.25);put('S',.80,.12,-1.0);act('A',0,0,0,0,0,.02,.34);act('S',.03,0,0,0,0,.26,-.22);face('A','sleepy',5);face('S','happy',5);m.zoom=.5;await hold(.7);puff('heart',top('S'),3);await hold(1.5);puff('heart',top('A'),2);act('A',0,0,0,0,0,.02,.16);await say(L.slice(2));act('A');act('S');pose('A','rest');put('A',-1.0,.15,.8);await hold(.4)},
+  // Seren puts his collar straight, and Amar enjoys every second of it
+  async collar(){const L=g.draw('m-collar',MARRIED.collar);await enter([-.95,.05,1.0],[.95,.15,-1.05]);m.zoom=.62;m.glide=4;pose('A','rest');pose('S','reach');put('A',-.76,-.05,1.05);put('S',.70,.12,-1.1);act('A',0,0,0,0,0,.10,.14);act('S',.06,0,0,0,0,.02,-.26);face('S','calm',6);face('A','lovestruck',8);m.zoom=.5;await hold(.5);const p=lines(L);for(let i=0;i<7;i++){act('S',.06+(i%2?.02:-.01),0,0,0,0,i%2?.08:.0,-.26);await hold(.34)}act('S',.06,0,0,0,0,.02,-.26);await p;check();puff('heart',top('A'),3);act('A');act('S');pose('S','shy');put('S',.95,.25,-.7);await hold(.5)},
+  // in the kitchen: arms around him from behind
+  async behind(){const L=g.draw('m-behind',MARRIED.behind);pose('S','work');await enter([-1.25,-.85,.8],[.12,.05,.12]);m.zoom=.62;m.glide=3.5;put('A',-.70,-.85,.50);pose('A','dip');act('A',0,0,0,0,0,.05,.16);act('S',.05,.03,0,0,0,.02);m.tilt={A:-.10,S:-.14};face('S','surprised',1);face('A','sleepy',9);await hold(.8);face('S','happy',4);puff('heart',top('S'),4);m.zoom=.54;m.run=()=>{const w=Math.sin(g.now()*1.5)*.03;act('A',w,0,0,0,0,.05,.16);act('S',.05+w,.03,0,0,0,.02)};await say(L);puff('heart',top('A'),3);await hold(.9);m.run=null;m.tilt={};act('A');act('S');pose('A','rest');put('A',-1.2,-.5,.6);await hold(.4)},
+  // Seren was a dancer. He dances, and for once Amar has nothing to say
+  async veil(){const by=m.by||g.st.me,nb=place=='night',L=nb?g.nb?.dance?g.draw('nbagain',NB.again):by=='A'?NB.ask:NB.offer:g.draw('m-veil'+by,by=='A'?MARRIED.danceA:MARRIED.danceS);await enter([-2.5,1.5,.95],[.55,-.2,-.35]);await say(L);m.zoom=.82;g.tune('evening');pose('A','rest');put('A',-2.85,1.55,2.0);await veilRun([m.c[0]+wx(m.a,.6,-.25)[0],m.c[1]+wx(m.a,.6,-.25)[1]]);const E=nb?g.draw('nbend',NB.end):g.draw('m-veilend',MARRIED.danceEnd);m.zoom=.72;put('S',.75,.35,-.9);put('A',-1.0,.55,1.0);face('A','lovestruck',8);puff('heart',top('A'),6);await hold(.9);await say(E);pose('A','rest');await hold(.3)},
+  async caught(){const L=g.draw('m-caught',MARRIED.caught);g.tune(null);const s=(pos('A').x-pos('S').x)*Math.cos(m.a)-(pos('A').z-pos('S').z)*Math.sin(m.a)<0?-1:1;ch.S.hop=.7;pose('S','hide');face('S','surprised',6);await enter([s*1.6,.35,-s*1.05],[-s*.3,0,s*.85]);face('S','flustered',6);face('A','lovestruck',8);puff('star',top('S'),4);await say(L);puff('heart',top('A'),5);pose('S','shy');await hold(.6)},
+  async palm(){const L=line('palm');await enter([-.62,.30,.5],[.62,.30,-.5],1.2);pose('A','palmA');pose('S','palmS');face('S','happy');face('A','teasing');
+   // peeking: one leans out while the other hides, then the other way round
+   const big=[-.62,.05,-.5,.1],bigS=[.62,.05,.1,-.5];put('A',-.50,.34,.55);put('S',.50,.34,-.55);
+   act('A',...big);act('S',.12,.0);await hold(.75);puff('note',top('A'));act('A',-.12,0);act('S',...bigS);await hold(.75);act('A',...big);act('S',.12,0);await hold(.65);
+   act('S',...bigS);face('A','lovestruck');const p=lines(L,[{A:'lovestruck'},{S:'happy'},{A:'lovestruck'}]);puff('heart',top('A'),3);await hold(1.4);puff('heart',top('S'),3);await p;check();await hold(.9)},
+  async splash(){const L=line('splash');await enter([1.05,.35,.25],[-1.45,.35,.7]);face('S','happy');
+   // head down to the water, then up with the hair, very slowly and very pleased
+   m.yaw.A=m.a+Math.PI-.4;act('A',-.05,-.42,0,0,0,.30);puff('drop',top('A'),5);await hold(1.0);m.yaw.A=m.a+.25;pose('A','hairflip');face('A','sleepy');act('A',.26,-.30,0,0,0,-.12);m.tilt.A=-.2;m.zoom=.62;m.slow=.42;
+   const[sx,sz]=wx(m.a,1,.15);fling(new T.Vector3(pos('A').x,2.75,pos('A').z),{x:sx,z:sz});await hold(.7);puff('star',top('A'),4);await hold(1.3);m.slow=1;
+   pose('S','cheeks');face('S','surprised');act('S',-.10,.03);ch.S.hop=.4;const p=lines(L);await hold(1.6);face('S','flustered',2);pose('A','hairflip');puff('star',top('A'),2);await p;check();m.tilt.A=0;await hold(.3)},
+  async bridge(){const L=line('bridge');
+   // whoever has to cross goes over the middle of the bridge first
+   const [ax,az]=wx(m.a,1,0);for(const[k,q]of[['A',-1],['S',1]])if(((pos(k).x-m.c[0])*ax+(pos(k).z-m.c[1])*az)*q<0)g.walkTo(k,m.c[0]-ax*q*1.9,m.c[1]-az*q*1.9);await g.arrive();check();
+   m.zoom=1.12;await enter([-3.2,0,1.35],[3.2,0,-1.35]);face('A','lovestruck');await say(L.slice(0,1));
+   // running in slow motion with open arms
+   pose('A','run');pose('S','run');face('A','laughing');face('S','happy');m.glide=30;const t0=g.now(),T=2.7;m.run=dt=>{const u=Math.min(1,(g.now()-t0)/T),x=3.2+(.86-3.2)*ease(u),w=Math.sin((g.now()-t0)*5.2),f=u<1?1:0;put('A',-x,0);put('S',x*.98,0);act('A',.26*f,0,w*.9*f,-w*.9*f,Math.abs(w)*.16*f);act('S',-.24*f,0,-w*.9*f,w*.9*f,Math.abs(w)*.18*f)};
+   puff('heart',top('A'),2);await hold(1.3);puff('heart',top('S'),2);await hold(1.5);m.run=null;m.glide=9;m.zoom=.8;act('A',-.13,-.02);act('S',.13,0);await hold(.2);embrace(1);face('S','shy');face('A','lovestruck');puff('heart',top('S'),6);await hold(.7);await say(L.slice(1),[{},{}]);act('S');await hold(.4)},
+  async arch(){const L=line('arch');await enter([.75,0,-.9],[-.75,0,.9]);pose('A','linkR');pose('S','giveL');face('S','happy');face('A','lovestruck');puff('note',top('S'),2);
+   // one turn around each other, then the dip that goes on far too long
+   const t0=g.now(),T=2.6;m.glide=30;m.run=()=>{const u=ease((g.now()-t0)/T),b=-u*TAU,r=.80,w=Math.sin((g.now()-t0)*7);put('A',Math.cos(b)*r,Math.sin(b)*r,-Math.PI/2-b+.25);put('S',-Math.cos(b)*r,-Math.sin(b)*r,Math.PI/2-b-.25);for(const k of'AS')act(k,0,0,w*.28,-w*.28,Math.abs(w)*.05)};
+   await hold(T+.1);m.run=null;m.glide=9;put('A',.62,-.10,-.95);put('S',.02,.40,.42);pose('A','dip');pose('S','swoon');act('A',-.40,.05,-.2,.3);act('S',-.80,0,-1.0,0,.10);face('S','flustered');m.zoom=.72;await hold(.8);puff('heart',top('A'),4);await say(L.slice(0,-1),[{},{}]);await hold(.9);await say(L.slice(-1));act('S');act('A');pose('A','rest');pose('S','shy');put('S',-.70,.3,.5);put('A',.80,0,-.7);await hold(.7)},
+  async lamp(){const L=line('lamp');m.zoom=.95;await enter([-.75,.3,.3],[2.35,.7,-.45],1.05);const p=lines(L.slice(0,1));await hold(.5);pose('A','palmA');face('A','laughing');face('S','surprised');
+   // twice around the post, leaning out as far as he can
+   const t0=g.now(),T=4.2;m.glide=30;m.run=()=>{const u=ease((g.now()-t0)/T),b=Math.PI-.55+u*TAU*2,r=.46,cx=Math.cos(b),cz=Math.sin(b);put('A',cx*r,cz*r,Math.atan2(cx,cz)+Math.PI/2+.45);const l=.62-.36*Math.max(0,cx);act('A',cx*l,cz*l,-.7,.1)};
+   await hold(1.2);puff('note',top('A'),3);await hold(1.1);pose('S','hide');face('S','flustered');act('S',.05,.04,0,0,0,.18);puff('note',top('A'),3);await hold(1.95);m.run=null;m.glide=9;put('A',-.32,.24,.35);act('A',-.66,0,-.9,.05);await p;check();await say(L.slice(1),[{},{}]);puff('heart',top('S'),3);await hold(.6)},
+  async crow(){const L=line('crow');await enter([4.0,1.9,-.9],[2.2,.45,-.95]);face('S','happy');pose('S','wave');m.tilt.S=.12;act('S',-.10,.04);await say(L.slice(0,1));
+   // Amar steps in between, arms wide, very offended
+   face('A','worried');m.glide=5;put('S',3.6,-.1,-.65);act('S');await hold(.25);put('A',1.70,.75,-.75);pose('A','block');act('A',-.12,0,.5,-.4);await hold(.35);act('A',-.12,0,-.4,.5);await hold(.3);act('A',-.12,0);ch.A.hop=.5;pose('S','shy');face('S','surprised');await say(L.slice(1),[{},{S:'happy',A:'worried'},{A:'teasing'}]);puff('heart',top('S'),3);await hold(.4)},
+  async couch(){const L=line('couch');m.couch=true;await hold(.2);face('A','sleepy');pose('A','yawn');ch.A.wantYaw=.12;ch.S.wantYaw=-.2;act('A',0,-.10,0,0,0,-.14);await say(L.slice(0,1),[{S:'happy'}]);
+   // the arm comes down exactly where he planned it
+   act('A',.05,0);st.snug=g.now();pose('A','round');pose('S','lap');face('S','flustered');face('A','teasing',6);m.tilt.S=0;await hold(.6);puff('heart',top('S'),4);await say(L.slice(1),[{},{A:'laughing'}])}}};
+ // ---- which one fits here: [name, button for Amar, button for Seren, centre, angle]
+ const cx=(k,x,z)=>Math.hypot(pos(k).x-x,pos(k).z-z);
+ function side(c,xs,own){const a0=g.cy();for(const d of[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6]){const a=a0+d;if(xs.every(([x,z])=>{const[dx,dz]=wx(a,x,z);return free(c[0]+dx,c[1]+dz,own)}))return a}return null}
+ // everything a scene sweeps through must be empty: arms, heads that lean out, the way around the post
+ const ring=(r,n=12)=>Array.from({length:n},(_,i)=>[r*Math.cos(i/n*TAU),r*Math.sin(i/n*TAU)]);
+ const ROOM={lamp:[...ring(1.15),...ring(1.85),[2.35,.7],[3.0,.7],[2.6,1.2]],palm:[[-1.15,.5],[1.15,.5],[0,1.3],[-1.75,.4],[1.75,.4],[-2.2,.45],[2.2,.45]],close:[[-1.25,.3],[1.0,.1],[-1.6,.3],[1.5,.2],[0,.7],[.45,1.7],[-.45,1.7],[.3,2.5]],veil:[[-2.5,1.5],[-2.9,1.55],[.6,-.25],[1.8,0],[-.7,0],[.6,-1.5],[.6,1.2],[-1.2,.8],[.2,2.6],[-1.2,2.6],[1.3,1.0],[1.3,1.9],[.5,1.9],[-.4,1.7],[1.0,2.6]],arch:[...ring(1.25,10),[-.7,1.2],[.7,1.2]],bridge:[[-3.2,0],[3.2,0],[-3.7,0],[3.7,0]],splash:[[1.05,.35],[-1.45,.35],[1.5,.2],[-1.8,.4]]};
+ const LABEL={pinch:['Pinch his nose','Pout at him'],pamper:['Lean down to him','Pat his head'],kiss:['Ask for a kiss','Kiss his cheek'],palm:['Hide and seek','Hide and seek'],splash:['Flip your hair','Watch him pose'],bridge:['Run to him','Run to him'],arch:['Ask for a dance','Ask for a dance'],lamp:['Swing around','Watch him show off'],crow:['Say hello','Say hello'],couch:['Yawn','Sit closer'],forehead:['Kiss his forehead','Ask for a forehead kiss'],collar:['Loosen your collar','Fix his collar'],veil:['Ask him to dance','Dance for him'],behind:['Hug him from behind','Lean back into his arms']};
+ function find(k){const p=pos(k);if(st.busy||st.pour)return null;
+  if(st.sit)return st.snug?null:['couch',[p.x,p.z],0];
+  if(st.p>=1&&cx(k,...CROW)<2.9)return['crow',CROW,0];
+  for(const[x,z,v]of BRIDGES)if(cx(k,x,z)<2.4){const a=v?0:Math.PI/2,b=Math.cos(g.cy()-a)<0?a+Math.PI:a;if(ROOM.bridge.every(([q,w])=>{const[dx,dz]=wx(b,q,w);return free(x+dx,z+dz)}))return['bridge',[x,z],b]}
+  for(const c of ARCHES)if(cx(k,...c)<2.3){const a=Math.cos(g.cy())<0?Math.PI:0,o=[c[0],c[1]+Math.cos(a)*1.15];if(ROOM.arch.every(([q,w])=>{const[dx,dz]=wx(a,q,w);return free(o[0]+dx,o[1]+dz,c)}))return['arch',o,a]}
+  if(st.flow!==-1&&g.now()-st.flow>5&&cx(k,...FOUNTAIN)<4.6){for(const a of[g.cy(),0]){const f=[FOUNTAIN[0]+4.4*Math.sin(a),FOUNTAIN[1]+4.4*Math.cos(a)];if(ROOM.splash.every(([x,z])=>{const[dx,dz]=wx(a,x,z);return free(f[0]+dx,f[1]+dz)}))return['splash',f,a]}};
+  for(const c of LAMPS)if(cx(k,...c)<2.1){const a=side(c,ROOM.lamp,c);if(a!=null)return['lamp',c,a]}
+  for(const c of PALMS)if(cx(k,...c)<2.1){const a=side(c,ROOM.palm,c);if(a!=null)return['palm',c,a]}
+  return null}
+ function closeBy(by){const p=pos('A'),q=pos('S');if(st.busy||st.sit||Math.hypot(p.x-q.x,p.z-q.z)>3.3)return null;const c=[(p.x+q.x)/2,(p.z+q.z)/2],a=side(c,ROOM.close);return a==null?null:[near(by),c,a]}
+ // who starts it matters: Amar pinches, Seren pampers and steals kisses. The button goes round all of them
+ const ROUND=['pinch','collar','pamper','forehead','kiss'];let ri=0;const near=by=>by=='A'?(Math.random()<.45?'pinch':'forehead'):by=='S'?['pamper','kiss','collar'][Math.random()*3|0]:ROUND[ri%5];
+ // the menu asks for one scene: the nearest place with room for it
+ function around(id){const a0=g.cy();for(const most of[.36,9]){const f=around_(id,a0,most);if(f)return f}return null}
+ function around_(id,a0,most){const p=pos('A'),q=pos('S'),x=(p.x+q.x)/2,z=(p.z+q.z)/2;for(const r of[0,.8,1.6,2.4,3.2])for(let i=0;i<(r?8:1);i++){const c=[x+r*Math.cos(i*TAU/8),z+r*Math.sin(i*TAU/8)],a=side(c,ROOM[id]||ROOM.close);if(a!=null&&Math.abs(a-a0)<most&&(!r||!g.walled(x,z,c[0],c[1])))return[id,c,a]}return null}
+ async function play([id,c,a],by){if(m||st.busy)return;st.busy=1;if(!st.sit)g.dropHands();
+  const my=m={id,c,a,by,at:{},yaw:{},want:{},tilt:{},glide:9,zoom:.80,slow:1,t0:g.now(),quiet:false,lock:false,cam:null};seen[id]=g.now();if(id==ROUND[ri%5])ri++;if(Math.abs(wrap(a-g.cam()))>.3){my.cam=g.cam();my.camTo=g.cam()+wrap(a-g.cam());g.cam(my.camTo)}st.stay=true;st.tap=null;
+  try{await scenes(my)[id]()}catch(e){if(e!==STOP)console.error(e)}if(m===my){g.seen.mark('m-'+id);finish()}}
+ // letting go: the acting melts away while they glide back to where there is room to stand
+ function finish(stopped){const o=m;if(!o||o.over)return;o.over=g.now();if(o.veil){o.veil.stop();o.veil=null}g.tune?.(null);o.run=null;o.slow=1;g.stopGoals();if(stopped)g.quiet();
+  if(o.cam!=null&&Math.abs(g.cam()-o.camTo)<.05)g.cam(o.cam);
+  for(const k of'AS'){ch[k].act=null;if(!o.couch){ch[k].setPose('rest');if(stopped)ch[k].mood='calm'}if(o.lock){const p={x:pos(k).x,z:pos(k).z};g.pushOut(p,ch[k].R);o.at[k]=[p.x,p.z]}}o.glide=16;if(!o.lock||o.couch)release()}
+ function release(){m=null;st.busy=0;if(!st.sit)st.stay=false;g.free()}
+ return{LABEL,ROOM,around,test(){const r={};const T_=(n,L,own)=>{r[n]=L.map(c=>{const g0=g.cy();let v=null;for(const base of[0,1.57,3.14,-1.57]){for(const d of[0,.35,-.35,.7,-.7])if(ROOM[n].every(([x,z])=>{const[dx,dz]=wx(base+d,x,z);return free(c[0]+dx,c[1]+dz,own&&c)})){v=base;break}if(v!=null)break}return v})};T_('lamp',LAMPS,1);T_('palm',PALMS,1);T_('splash',[[FOUNTAIN[0],FOUNTAIN[1]+4.4]]);r.arch=ARCHES.map(c=>[0,Math.PI].map(a=>{const o=[c[0],c[1]+Math.cos(a)*1.15];return ROOM.arch.map(([q,w])=>{const[dx,dz]=wx(a,q,w);return free(o[0]+dx,o[1]+dz,c)?1:0}).join('')}));r.bridge=BRIDGES.map(([x,z,v])=>ROOM.bridge.map(([q,w])=>{const[dx,dz]=wx(v?0:Math.PI/2,q,w);return free(x+dx,z+dz)?1:0}).join(''));return r},find,closeBy,play,seen,known,stop:()=>finish(true),get on(){return m},zoom:()=>m&&!m.over?m.zoom:1,
+  slow:()=>m&&!m.over?m.slow:1,tilt:k=>m&&!m.over?m.tilt[k]||0:0,
+  // called every frame before anybody walks. true = the scene holds both of them
+  frame(dt,wish){rain(dt*(m?m.slow:1));if(!m)return false;// a push that was already there when the scene began does not count: let go or turn around to leave
+   if(!wish)m.quiet=true;else if(!m.from)m.from=[wish.x,wish.z];if(!m.over&&wish&&known()&&(m.quiet||(m.from[0]*wish.x+m.from[1]*wish.z)/(Math.hypot(...m.from)*Math.hypot(wish.x,wish.z)||1)<.5)){finish(true);if(!m)return false}
+   if(m.over&&g.now()-m.over>.24){release();return false}
+   if(!m.lock)return false;m.run?.(dt);const e=1-Math.exp(-dt*m.glide);for(const k of'AS'){const p=pos(k),t=m.at[k];if(t){p.x+=(t[0]-p.x)*e;p.z+=(t[1]-p.z)*e}if(m.yaw[k]!=null&&!m.over)ch[k].wantYaw=m.yaw[k]}return true}}}
