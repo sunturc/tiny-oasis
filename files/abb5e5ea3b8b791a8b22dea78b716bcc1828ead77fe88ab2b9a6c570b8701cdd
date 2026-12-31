@@ -1,2 +1,0 @@
-// where each sound sits in sfx2.mp3 (env/sfx/make2.py): [start, length]
-export default {"pickaxe":[[0.05,0.3],[0.41,0.3],[0.77,0.3],[1.1301,0.3],[1.4901,0.3]],"clap":[[1.8501,0.09],[2.0001,0.09],[2.1502,0.09],[2.3002,0.09]],"catch":[[2.4502,0.52]]};
