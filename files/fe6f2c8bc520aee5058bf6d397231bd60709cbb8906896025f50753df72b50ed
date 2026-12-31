@@ -1,0 +1,8 @@
+// The button with the palace door: from anywhere outside straight to the front door of the palace. Whoever is close by comes along.
+   export function makeToDoor(g,q){const{st}=g,OUT=['out','valley','ranch','up'];
+    const b=document.createElement('button');b.id='todoor';b.className='round';b.hidden=true;b.setAttribute('aria-label','Go to the palace door');b.title='To the palace door';b.innerHTML=`<img src="${new URL('ui/i-todoor.webp',import.meta.url).href}" alt="" width="48" height="48">`;
+    document.querySelector('#bag').after(b);b.addEventListener('click',()=>{b.blur();go()});
+    // it is there whenever one could walk home oneself: not in a talk, a scene, a ride, a seat, a race, a cave, the night bazaar or a memory, and not beside the door
+    const can=()=>q.D.step>=5&&OUT.includes(q.here())&&!st.busy&&!st.loving&&!st.panel&&!st.ride&&!st.sit&&!st.inBed&&!st.auto&&!g.kin?.play.racing&&(q.here()!='out'||q.far()>7);
+    async function go(){if(!can())return false;st.tap=null;await q.jump();g.trail();return true}
+    return{can,go,tick(){const h=!can()&&!(st.menu||st.panel);if(b.hidden!=h)b.hidden=h}}}
