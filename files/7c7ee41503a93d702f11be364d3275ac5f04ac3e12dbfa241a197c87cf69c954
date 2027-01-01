@@ -1,0 +1,82 @@
+// What Cal and Rigel say by themselves when somebody is near: nobody has to press anything, and nobody has to stand still.
+// [who, line, mood] as in kin-lines.js. A talk is only used when everybody in it is close enough. The place decides which list; any is for everywhere.
+// The running joke: Amar is the sultan, and both of his house guests have jobs that nobody asks about.
+export const IDLE={
+any:[
+ [['K','Dad, what do I say when people ask what I do?','calm'],['J','Import.','calm'],['K','And when they ask what I import?','calm'],['J','Export.','smug']],
+ [['K','So you\'re, like, the law here.','smug'],['A','In a way.','calm'],['K','And we sleep under your roof.','smug'],['A','I prefer to know where you are at night, Cal.','teasing'],['K','...Yeah, that\'s fair.','smug']],
+ [['A','Rigel, that merchant bowed lower to you than to me.','surprised'],['J','He owes you respect. He owes me money.','smug']],
+ [['S','What does it say on your business card, Rigel?','calm'],['J','"Rigel".','calm'],['S','And under that?','calm'],['J','Nobody has ever needed more.','smug']],
+ [['K','I\'m retired from crime, you know.','smug'],['S','Really? Since when?','happy'],['K','Since breakfast.','smug']],
+ [['J','This palace is the safest place for a man in my trade.','calm'],['A','Because of the walls?','calm'],['J','Because nobody looks for me next to you.','smug']],
+ [['A','Officially, you two are my advisers.','calm'],['K','Me? What do I advise?','surprised'],['A','Against things. Mostly.','teasing'],['K','Easy. Don\'t touch that. See? I\'m a natural.','smug']],
+ [['K','Dad. The sultan called you "my friend".','smug'],['J','He says that to camels.','calm'],['K','You wrote it down, though.','smug'],['J','I write everything down.','annoyed']],
+ [['S','Cal, whose purse is that?','worried'],['K','Found it.','calm'],['S','Where?','worried'],['K','On a guy. ...Okay, okay! I\'m giving it back!','annoyed']],
+ [['J','Your guards are asleep at noon.','calm'],['A','I know. It is hot, and they have small children.','calm'],['J','This is the worst security I have ever seen. I could rob you with a spoon.','smug']],
+ [['K','They\'re holding hands again.','annoyed'],['J','Do not look directly at it.','calm']],
+ [['K','How are you two this sweet all day? You practice or what?','annoyed'],['S','...A little.','shy'],['K','That was a JOKE.','surprised']],
+ [['J','Four minutes without a compliment. I am timing them.','calm'],['A','Seren, the light looks lucky to be on you today.','lovestruck'],['J','Four minutes, nine seconds. Pathetic.','smug']],
+ [['K','Hey, dad. You almost smiled.','smug'],['J','The sun was in my eyes.','calm']],
+ [['K','(whistles) This is me being innocent.','smug'],['J','You are bad at it.','calm']],
+ [['K','If I get busted, do I ask for you or for the sultan?','calm'],['J','You do not get caught. I raised you.','calm']],
+ [['A','You raised a fine young man, Rigel.','fond'],['J','I raised a thief with table manners.','calm'],['K','Hear that? That\'s him being NICE.','smug']],
+ [['S','Do you miss the road sometimes?','calm'],['J','No. The road is full of people.','calm'],['K','And no soup. He means the soup.','smug']],
+ [['K','Your name\'s crazy long on paper, sultan.','smug'],['A','Where did you see my papers?','surprised'],['K','What papers?','smug']],
+ [['J','It is too warm, and nobody asked me.','annoyed'],['K','He\'s fighting the weather again.','smug'],['J','And winning.','smug']]],
+gate:[
+ [['K','I ain\'t waiting for anybody. I\'m leaning. Big difference.','smug']],
+ [['K','Nice gate. Good hinges. I could pop it in four seconds. Just saying.','smug'],['A','You could also knock.','calm'],['K','...Where\'s the fun in that?','annoyed']]],
+market:[
+ [['J','Nine for a melon? I have bought houses for less.','annoyed'],['K','True. I helped carry one.','smug']],
+ [['K','Everybody\'s so friendly today.','smug'],['J','They are scared of you, Cal. Uncross your arms.','calm']],
+ [['J','That man has his thumb on the scale.','calm'],['A','I will speak with him.','calm'],['J','I already did. He sells honest melons now.','smug']],
+ [['K','Do I look honest?','smug'],['S','You look like Cal.','happy'],['K','That\'s not a yes!','annoyed']]],
+kitchen:[
+ [['K','Who invented lentils? I just wanna talk.','annoyed']],
+ [['S','Cal, the spoon goes back into the drawer.','calm'],['K','I\'m borrowing it.','calm'],['S','In your boot?','surprised'],['K','It\'s a safe boot.','smug']],
+ [['K','I\'m guarding the honey. From guys like me.','smug']],
+ [['J','Why are the knives sorted by length?','calm'],['K','Got bored.','smug'],['J','...Good.','calm']]],
+library:[
+ [['J','Somebody used a contract as a bookmark.','annoyed'],['A','Was it important?','worried'],['J','You own an island. You did not know. Of course you did not.','smug'],['A','Oh. That one.','calm']],
+ [['J','The villain explains his plan at the end. Amateur.','annoyed']],
+ [['K','Got one with pictures?','calm'],['J','That is an atlas. It is only pictures.','calm'],['K','Why\'s the sea so big? Who\'s running that?','smug']],
+ [['J','Shh.','calm'],['K','I didn\'t say anything!','annoyed'],['J','You were about to.','calm']]],
+hall:[
+ [['K','Sat on your throne earlier. Just for a sec.','smug'],['A','And?','teasing'],['K','It\'s freezing, man! How do you do it?','surprised'],['A','I bring a warm heart. And a cushion.','teasing']],
+ [['J','The bishop never comes straight at you. Like you, Cal.','calm'],['K','Nobody ever sees me coming.','smug']],
+ [['K','Me and the tiger are a gang now. He doesn\'t know yet.','smug']]],
+guest:[
+ [['K','Dad, you asleep?','calm'],['J','Yes.','calm'],['K','Cool. Me too.','smug']],
+ [['K','Everything in here\'s ours. Like, legally. I checked.','soft'],['J','Do not start.','calm']],
+ [['J','Your mess has crossed the line.','annoyed'],['K','What line?','smug'],['J','The one I am drawing now.','calm']]],
+yard:[
+ [['K','I\'m on patrol.','smug'],['S','What are you guarding?','happy'],['K','You two. Don\'t make it weird.','annoyed']],
+ [['K','Duck in the fountain. Friend or enemy?','calm'],['S','Friend!','happy'],['K','...I\'m keeping an eye on him.','smug']],
+ [['J','Four exits, two blind corners, one cat. Three men could hold this garden.','calm'],['A','Or enjoyed by four.','calm'],['J','If you must.','calm']],
+ [['K','So. This rose. How much?','smug'],['S','It is not for sale, Cal.','happy'],['K','Didn\'t ask if it\'s for sale.','smug'],['S','Cal.','worried'],['K','I\'m just LOOKING at it!','annoyed']]],
+vale:[
+ [['K','Me and Modesty had a meeting. She spat on my boot. Respect.','smug']],
+ [['J','I am not taking a walk. I am checking the borders.','calm'],['K','He picked a flower back there.','smug'],['J','Evidence.','calm']],
+ [['K','When I was a kid, a tree full of apples was just a story. Now there\'s one right here, and nobody\'s chasing me off.','soft']],
+ [['J','You could charge for this road.','calm'],['A','It already takes people home.','calm'],['J','And that is why I do the numbers and you do the waving.','smug']],
+ [['K','Skipped a stone eleven times. Nobody saw. Story of my life.','annoyed']]]};
+
+// ---------- Cal in the cave with Amar
+export const DIG={
+ join:[[['K','Yo, wait up! Holes in the ground are kinda my thing.','smug'],['A','I did not know that you dig.','calm'],['K','Mostly at night. And I fill it back in after.','smug']],[['K','No way you\'re going down there alone. Seren would give me the look. You know the look.','calm'],['A','I know the look.','teasing']],[['K','Dad says get an honest job. Most honest one I found was a hole.','smug']],[['K','Half of what I find\'s mine, right?','smug'],['A','All of it goes to the house.','calm'],['K','...I live in the house. Deal.','smug']]],
+ talk:[
+  [['K','You hold that thing like a scepter.','smug'],['A','How should I hold it?','calm'],['K','Like it owes you money.','smug']],
+  [['K','Hey, rock. Easy way or hard way. Your call.','smug']],
+  [['K','Dad learned how you two take your tea. He\'d never tell you.','calm'],['A','I will not say a word.','calm'],['K','Good. I like living.','smug']],
+  [['K','What\'s a sultan even do all day? For real.','calm'],['A','Listen. Mostly people want to be listened to.','calm'],['K','Huh. In my job they mostly wanna be let go.','smug']],
+  [['K','It\'s dark, it\'s dusty, and something just moved. Feels like home.','smug']],
+  [['K','If you find a skeleton, wasn\'t me.','smug'],['A','...Why would you say that?','worried'],['K','No reason! Keep digging!','smug']],
+  [['A','You could have been a miner, Cal.','fond'],['K','Could\'ve been a lot of things. I was hungry first.','calm'],['K','It\'s cool. Look where it got me.','smug']],
+  [['K','One for the pile, one for the pile, one for my poc... for the pile.','smug']],
+  [['K','You\'re thinking about Seren.','smug'],['A','How do you know?','surprised'],['K','Dude. You just smiled at a rock.','smug']],
+  [['K','Whoa. This gold?','surprised'],['A','That is a brick.','calm'],['K','It\'s a really SHINY brick!','annoyed']],
+  [['K','My big sis would love this. She always said I\'d end up in a hole someday.','soft']],
+  [['K','Race you to the next floor!','happy'],['A','A sultan does not race.','calm'],['A','...On three.','teasing']]],
+ bye:[['K','My arms hurt. My back hurts. I got eleven rocks. Best day ever.','happy']]};
+// an errand handed out at home
+export const HOMEJOB=[[['K','Psst. I live here now, but business is business. One parcel, one walk?','smug']],[['K','Don\'t tell dad I work from home.','smug'],['J','I heard that.','calm'],['K','Don\'t tell him he heard that.','smug']],[['K','I\'d go myself, but I just sat down.','smug']]];
