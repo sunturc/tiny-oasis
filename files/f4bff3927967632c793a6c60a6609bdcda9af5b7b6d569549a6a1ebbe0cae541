@@ -1,0 +1,27 @@
+// Cal comes along when Amar digs: he picks his own rocks, talks, and everything he breaks goes to the house. He never opens the stairs under Amar's feet
+// alone, he only makes it quicker. Not on market days, not in the lost garden, and only once the two of them are friends (kin.js).
+import {DIG} from './kin-idle.js';
+const hyp=Math.hypot;
+export function makeCaveCal(g,c){const{ch,pos,st,lines,draw}=g;let k=null,way=null,rock=null,swing=0,n=null,loading=0,lineT=0,said='',hold=null,went=0,blows=0,stuck=0;
+ const D=()=>c.q.D,may=()=>!!c.along()&&!!g.kin?.digs()&&!!c.F()&&!c.F().gold&&!c.q.lonely(c.F().n);
+ const drop=()=>{if(k){k.root.visible=false;hold?.removeFromParent();c.shadow().visible=false}k=null;way=rock=null};
+ function place(){const a=pos('A');for(const[x,z]of[[1.5,.5],[-1.5,.5],[1.2,1.5],[-1.2,1.5],[0,1.9],[2.1,0],[-2.1,0]])if(c.free(a.x+x,a.z+z)){k.root.position.set(a.x+x,0,a.z+z);return}k.root.position.set(a.x+.9,0,a.z+.4)}
+ const speak=async L=>{await lines(L);if(k){k.mood='calm'}ch.A.mood='calm'};
+ // the nearest rock that Amar is not busy with
+ function pick_(){const p=k.root.position,a=pos('A');let b=null,e=1e9;for(const t of c.things()){if(t.gone||!/^(rock|jar)/.test(t.k))continue;const u=hyp(t.p[0]-a.x,t.p[1]-a.z);if(u>8.5)continue;/* he stays near Amar, and leaves him the rest of the floor */const d=hyp(t.p[0]-p.x,t.p[1]-p.z)+(u<2.4?9:0);if(d<e){e=d;b=t}}
+  if(!b)return null;for(const[x,z]of[[0,1],[1,.2],[-1,.2],[.7,.8],[-.7,.8],[0,-1]]){const r=(b.c?.[2]||.8)+.75,l=hyp(x,z),q=[b.p[0]+x/l*r,b.p[1]+z/l*r];if(!c.free(...q))continue;const w=c.nav().path(p.x,p.z,...q);if(w){way=w;return b}}b.no=1;return null}
+ function tick(dt,down){if(!down||!may()){if(k)drop();n=null;return}
+  if(!k){if(ch.K)k=ch.K;else{if(!loading){loading=1;g.kin.figure('K').then(()=>loading=0)}return}k.sit(false);k.root.rotation.set(0,0,0);k.carry(null);k.setPose('rest');k.mood='calm';hold=c.pickaxe();k.mesh.add(hold);went=0;lineT=26+Math.random()*14;n=null}
+  if(n!=c.F().n){n=c.F().n;place();way=rock=null;swing=1.4;if(D().kin.dug!=D().day&&!went){went=1;D().kin.dug=D().day;g.kin.add(1);setTimeout(()=>{if(k&&!st.busy)speak(draw('caljoin',DIG.join))},1500)}}
+  const p=k.root.position,a=pos('A');k.root.visible=true;k.walking=false;const far=hyp(a.x-p.x,a.z-p.z);
+  if(!st.busy){swing-=dt;
+   if(rock?.gone){rock=null;way=null;swing=.8+Math.random()}
+   if(way?.length){const[x,z]=way[0],dx=x-p.x,dz=z-p.z,d=hyp(dx,dz);if(d<.2)way.shift();else{const s=Math.min(d,3.1*dt);p.x+=dx/d*s;p.z+=dz/d*s;k.wantYaw=Math.atan2(dx,dz);k.walking=true;k.rate=11;k.setPose('rest');stuck+=dt;if(stuck>14){stuck=0;way=rock=null}}swing=Math.max(swing,.25)}
+   else if(rock){stuck=0;k.wantYaw=Math.atan2(rock.p[0]-p.x,rock.p[1]-p.z);if(swing<.45)k.setPose('cheer');if(swing<0){k.setPose('both');swing=1.25;blows++;c.hit(rock,.5)}}
+   else if(swing<0){swing=1.2;rock=pick_();if(!rock&&far>3.6){const w=c.nav().path(p.x,p.z,a.x+(p.x<a.x?-1.7:1.7),a.z+.5);if(w)way=w}if(!rock&&!way){k.setPose('hips');k.wantYaw=Math.atan2(a.x-p.x,a.z-p.z)}}
+   // nobody walks through anybody
+   if(far<1.05&&far>.01){p.x+=(p.x-a.x)/far*(1.05-far)*.5;p.z+=(p.z-a.z)/far*(1.05-far)*.5}
+   if((lineT-=dt)<0&&!g.talking()&&!st.panel){lineT=34+Math.random()*26;if(c.q.hour()>16.2&&said!=D().day){said=D().day;speak(DIG.bye)}else if(far<13)speak(draw('caldig',DIG.talk))}}
+  // the pickaxe sits in his right hand
+  k.update(dt,g.now(),g.camQ());const h=k.hand(1,hv);k.mesh.worldToLocal(h);hold.position.copy(h);hold.rotation.set(k.pose=='cheer'?-.9:k.pose=='both'?.95:.35,0,.25);const s=c.shadow();s.visible=true;s.position.set(p.x,.06,p.z)}
+ const hv=pos('A').clone();return{tick,drop,get on(){return!!k},get blows(){return blows}}}
