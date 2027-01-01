@@ -1,0 +1,67 @@
+// Who helps without being asked: Rigel in the garden, Nuri and Dina with the hens, Cal in the cave (cave-cal.js; here is only his switch).
+// They do about half of it, so that playing by hand stays worth it. Where somebody watches, they really walk there and do it; elsewhere it is done when its hour comes.
+// D.help {off:{J,N,K}, d: the day it was planned for, w, h: beds Rigel still waters and picks today, egg, feed: what the children still do, log: what nobody has seen, hired: the day the children were hired}
+import {where as here} from './room.js';
+import {BEDS} from './palace.js';
+import {NEARGATE,BASK,FEED} from './ranch-day.js';
+import {MORE} from './dev.js';
+import * as X from './helpers-lines.js';
+const hyp=Math.hypot,NAMEOF={mint:'mint',rose:'roses',wheat:'wheat',melon:'melons'},KIDS=['nur','din'],FROM=6.9,TILL=10.5,KFROM=7,KTILL=17;
+// where the children are when their work is done: open ground between the hen house and the gate
+const PLAY={nur:[[113,31],[116.5,30],[112,33]],din:[[115,26],[110.5,29],[113,27.5]]};
+export function makeHelpers(g,q){const{ch,pos,st,draw,wait,puff,top,hint}=g,D=()=>q.D,hour=q.hour,F=()=>q.folk(),R=()=>q.ranch();
+ const S=()=>{const h=D().help??={};h.off??={};h.log??={};return h},far=()=>!!D().away?.on,half=n=>n+D().day%2>>1,bad=()=>q.stormy()||q.rainy();
+ const lives=()=>D().step>=8&&!!D().kin?.home&&D().kin.home<D().day,hens=()=>!!D().ranch?.coop&&D().ranch.pets.some(p=>p.k=='hen'||p.k=='henB');
+ const has={J:lives,N:()=>!!S().hired&&!!D().ranch?.coop,K:()=>(D().kin?.b||0)>=4},on=k=>has[k]()&&!S().off[k],any=()=>['J','N','K'].some(k=>has[k]());
+ // ---------- the plan of a day, made in the morning. A game that is loaded later in the day waits for the next one
+ const ripe=()=>q.beds().filter(i=>q.ripe(i)&&!q.covered(i)),dry=()=>q.dry().filter(i=>!q.covered(i));
+ function plan(){const h=S(),late=hour()>=TILL;h.d=D().day;h.w=late?0:half(dry().length);h.h=late?0:half(ripe().length);h.egg=late?0:1;h.feed=1;h.log={};h.told=0;job=last=null}
+ // ---------- Rigel: one bed after the other, the nearest first. Your own work always comes before his
+ let job=null,last=null,rest=0,busy=0,said=-99,quiet=0;const working=()=>on('J')&&S().d==D().day&&S().w+S().h>0&&!bad()&&hour()>=FROM&&hour()<TILL;
+ const fits=j=>(j.k=='w'?dry():ripe()).includes(j.i);
+ function next(){const h=S(),p=ch.J&&F().on.J?pos('J'):{x:0,z:0};for(const k of'wh'){if(!h[k])continue;const L=(k=='w'?dry():ripe()).sort((a,b)=>hyp(BEDS[a][0]-p.x,BEDS[a][1]-p.z)-hyp(BEDS[b][0]-p.x,BEDS[b][1]-p.z));if(L.length)return{k,i:L[0]};h[k]=0}return null}
+ const at=j=>[BEDS[j.i][0],BEDS[j.i][1]+1.75];
+ // for his plan of the day in kin.js
+ const rigel=()=>(busy&&last||working()&&(job||last))?{p:'out',at:at(job||last),yaw:Math.PI*.86,pose:'rest'}:null;
+ function work(j,seen){const h=S();h[j.k]--;if(j.k=='w')q.water(j.i,'J');else{const k=q.pick(j.i,seen);if(!seen)h.log[k]=(h.log[k]||0)+3}if(!seen&&j.k=='w')h.log.w=(h.log.w||0)+1;job=null;rest=seen?.5:0;q.save()}
+ async function act(j){busy=1;const c=ch.J,b=F().on.J;b.look={x:BEDS[j.i][0],z:BEDS[j.i][1]};await wait(.35);c.setPose('offer');if(j.k=='w')g.pour(j.i,c.root.position);await wait(.5);if(fits(j)&&working())work(j,true);else job=null;await wait(.7);if(F().on.J==b){b.look=null;c.setPose('rest')}busy=0;talk(j)}
+ function talk(j){const m=pos(st.me),p=pos('J');if(st.busy||st.panel||g.talking()||!F().on.J||hyp(m.x-p.x,m.z-p.z)>12)return;const h=S();if(!h.first){h.first=D().day;h.hi=1;F().talk(X.RIGEL.first);tell('J');return}if(g.now()-said<14||Math.random()<.35)return;said=g.now();const k=far()&&Math.random()<.5?'away':j.k=='w'?'water':'pick';F().talk([['J',...draw('help-'+k,X.RIGEL[k])]])}
+ const tell=k=>setTimeout(()=>hint(k=='J'?'Rigel does half of the garden work in the morning. You can change that in Our things, under Helpers':'Nuri and Dina look after the hens now. You can change that in Our things, under Helpers',8),9000);
+ function garden(dt){if(busy)return;if(!working()){job=null;return}if(job&&!fits(job))job=null;const shown=here=='out'&&F().scene=='yard'&&!q.market();
+  if(!job){if((rest-=dt)>0)return;job=next();if(job)last=job;return}
+  if(shown){const b=F().on.J,a=at(job);if(b&&!b.going&&ch.J.root.visible&&hyp(pos('J').x-a[0],pos('J').z-a[1])<1.5)act(job)}
+  /* nobody is in the garden: a bed every twelve minutes, and on market days all of it before he leaves */else if(here!='out'&&(quiet-=dt*q.PACE())<0){quiet=q.market()?0:12;work(job,false)}}
+ // ---------- Nuri and Dina: he brings in the eggs, she feeds the hens. Only with hay, never with your wheat
+ const hay=()=>(D().bag.hay||0)>0,day_=()=>on('N')&&S().d==D().day&&!bad()&&!q.festive()&&hour()>=KFROM&&hour()<KTILL,toEgg=()=>S().egg&&D().ranch.out.egg>0,toFeed=()=>S().feed&&D().ranch.fed.coop!=D().day&&hens();
+ const E_=[BASK.egg[0]+.3,BASK.egg[1]+1.6],F_=[FEED.coop[0]-.3,FEED.coop[1]+1.6];
+ const place=k=>{if(!got||!day_())return null;if(k=='nur'&&toEgg())return[...E_,Math.PI*.85,'rest',null,{key:'egg'}];if(k=='din'&&toFeed())return[...F_,Math.PI*1.1,hay()?'rest':'think',null,{key:'feed'}];return[...PLAY[k][0],k=='nur'?.5:-.5,k=='nur'?'cheer':'hips',null,{key:'play',run:PLAY[k]}]};
+ const scene=()=>{const o={};for(const k of KIDS){const w=place(k);if(w)o[k]=w}return o};
+ function egg(seen){const h=S(),r=D().ranch,n=r.out.egg,lost=n>1&&h.hired<D().day&&Math.random()<.25?1:0;h.egg=0;r.out.egg=0;D().bag.egg=(D().bag.egg||0)+n-lost;if(seen)q.fly('egg',top('nur'),Math.min(4,n-lost));else Object.assign(h.log,{egg:n-lost,lost});q.hud();q.save();return lost}
+ function feed(seen){const h=S();D().bag.hay--;D().ranch.fed.coop=D().day;h.feed=0;if(!seen)h.log.fed=1;q.save()}
+ let kb={};async function kid(k){kb[k]=1;const c=ch[k],b=F().on[k],near=()=>!st.busy&&!g.talking()&&hyp(pos(st.me).x-pos(k).x,pos(st.me).z-pos(k).z)<13;await wait(.3);c.setPose('both');await wait(.7);
+  if(k=='nur'&&day_()&&toEgg()){const lost=egg(true);q.snd.pick();if(near())F().talk(draw('help-egg'+lost,X.KIDS[lost?'lost':'egg']))}
+  if(k=='din'&&day_()&&toFeed()&&hay()){feed(true);q.fx('cut',.8,.9);puff('leaf',top(k),4);for(const a of R().R?.herd||[])if(a.d.box=='coop'&&!a.in)a.hop=1;if(near())F().talk(draw('help-feed',X.KIDS.feed))}
+  await wait(1);if(F().on[k]==b)c.setPose('rest');kb[k]=0}
+ let none=0,kq=0;function yard(dt){if(here!='ranch'){/* the same work while nobody is there */if(day_()&&here!='night'&&(kq-=dt*q.PACE())<0){kq=15;if(toEgg())egg(false);else if(toFeed()&&hay())feed(false)}return}
+  if(F().scene!='ranch')return;if(!got){import('./folk.js').then(shapes);return}for(const k of KIDS){const w=place(k),b=F().on[k];if(ch[k])ch[k].mesh.castShadow=true;const kk=w?w[5].key:'';if(kb[k]||b?.going)continue;if((b?.key||'')!=kk){F().move(k,w,NEARGATE);continue}
+   if(b&&(kk=='egg'||kk=='feed'&&hay()))kid(k);else if(kk=='feed'&&none!=D().day&&!g.talking()&&hyp(pos(st.me).x-pos(k).x,pos(st.me).z-pos(k).z)<9){none=D().day;F().talk(X.KIDS.empty)}}}
+ // ---------- the first time. Both are there, the hens have been looked after for three days, and the children are known from the night market
+ const coming=()=>!S().hired&&!!D().trip?.kids&&!far()&&!q.away()&&hens()&&D().ranch.care>=3&&hour()>=7&&hour()<18.5&&!bad()&&!q.festive();
+ /* the shapes of the two come with the caravan */let got=0;const shapes=async m=>{if(got||!D().trip?.kids&&!S().hired)return;const c=await import('./caravan-clay.js');await m.addFolk(c.default,new URL('caravan-faces.webp',import.meta.url).href);got=1};
+ const H=[128.4,41.2];async function caught(){const film=g.cine;st.busy=1;try{await F().load();await shapes(await import('./folk.js'));await q.gather();
+  const house={x:H[0]-1,z:H[1]-9,h:2.4,r:2};
+  await film.open({who:['A','S',...KIDS],title:'Somebody in the hen house',look:{A:house,S:house,nur:'A',din:'S'},async stage(){g.dropHands();q.put('A',[H[0]-2.7,H[1]+.3],.5);q.put('S',[H[0]+2.9,H[1]+.3],-.5);await F().stage('film',()=>({nur:[H[0]-.65,H[1]-.1,-.15,'shy',null,{fix:1,cam:1,off:1}],din:[H[0]+.9,H[1]-.1,.15,'cross',null,{fix:1,cam:1,off:1}]}));g.trail()},first:{on:['A','S'],size:'full',push:.1}});
+  await film.wait(1.8);film.title('');const L=X.CAUGHT,two=look=>({on:['nur','din'],size:'mid',look});film.mark(L,{0:{on:['S','A'],size:'mid',look:{S:'A',A:'S'}},1:{on:['A','S'],size:'full',look:{A:house,S:house}},2:()=>{for(const k of KIDS){F().on[k].off=0;ch[k].root.visible=true;ch[k].hop=.5}film.look({A:'nur',S:'din'});film.cut({on:['A','nur','din','S'],size:'full'})},3:two({din:'nur',nur:'din'}),4:two({nur:'A',din:'A'}),5:{on:['A','nur'],size:'mid'},6:two(),7:{on:['S','din'],size:'mid',look:{din:'S'}},8:two(),9:{on:['A'],size:'close',look:{din:'A'}},10:two(),11:two(),12:{on:['A','nur','din'],size:'full'},13:two({din:'nur'}),14:two({nur:'din'}),15:{on:['S','A'],size:'mid',look:{S:'A',A:'nur'}}});await g.lines(L);
+  film.cut({on:['A','nur','din','S'],size:'wide',push:-.12});puff('heart',top('S'),3);await film.wait(1.8);const h=S();if(h.d!=D().day)plan();h.hired=D().day;await film.close({stage(){F().unstage();g.trail()}})}finally{F().unstage();st.busy=0}q.heart();tell('N');q.save()}
+ // ---------- what was done while nobody looked, said once
+ function report(){const h=S(),l=h.log;if(h.told||st.busy||st.panel||st.inBed||g.talking()||here=='cave'||here=='night'||document.querySelector('#hint').textContent)return;const more=working()||day_()&&(toEgg()||toFeed()&&hay());if(more&&hour()<TILL||!Object.keys(l).length)return;h.told=1;
+  const c=['mint','rose','wheat','melon'].filter(k=>l[k]).map(k=>`${l[k]} ${NAMEOF[k]}`),r=[l.w&&`watered ${l.w} ${l.w==1?'bed':'beds'}`,c.length&&`picked ${c.join(', ')}`].filter(Boolean).join(' and '),n=[l.fed&&'fed the hens',l.egg&&`brought ${l.egg} ${l.egg==1?'egg':'eggs'}`].filter(Boolean).join(' and ');hint([r&&`Rigel ${r}`,n&&`Nuri and Dina ${n}${l.lost?'. One egg is missing':''}`].filter(Boolean).join('. '),7);q.save()}
+ let slow=0;function tick(dt){if(D().step<8||st.busy||st.panel||st.auto&&here!='out'&&here!='ranch')return;if(S().d!=D().day)plan();garden(dt);if(has.N())yard(dt);if((slow-=dt)>0)return;slow=.5;report();
+  if(here=='ranch'&&coming()&&q.gap()<9&&!st.sit&&!st.ride&&!g.talking()&&!g.moment()&&R().R?.K&&hyp(pos(st.me).x-BASK.egg[0],pos(st.me).z-BASK.egg[1])<11)caught()}
+ const goal=()=>coming()&&D().ranch.seen?['Somebody is in the hen house','egg','ranch',BASK.egg[0],3,BASK.egg[1]]:null;
+ // ---------- the page in Our things
+ const html=()=>['J','N','K'].filter(k=>has[k]()).map(k=>{const w=X.WHAT[k],o=!S().off[k];return`<div class="plan">${q.img(w.i)}<div><b>${w.t}</b><p>${w.p}</p></div><button data-help="${k}" aria-pressed="${o}"${o?'':' style="--f:#b39a86;--h:#dccab8;--l:#8b7463;--e:#4b3a30"'}>${o?'On':'Off'}</button></div>`}).join('')+`<p class="foot">${X.FOOT}</p>`;
+ const flip=k=>{const o=S().off;if(o[k])delete o[k];else o[k]=1;job=null;q.save()};
+ MORE.push(['Helpers',[['Rigel works this morning',D=>{D.folk??={met:{},f:{}};D.folk.met.K=D.folk.met.J=1;D.kin={b:14,seen:['friend','tent'],n:0,room:1,home:D.day-2,morn:1};D.help={};D.cave.gate=0;D.min=415;D.sky=null;[0,1,2,3,6,8].forEach((i,n)=>D.beds[i]={k:n%2?'rose':'mint',age:n>2?9:1,wet:0})},'load','out'],['Children in the hen house',D=>{kidsReady(D);D.help={}},'load','ranch'],['Children at work',D=>{kidsReady(D);D.help={hired:D.day-1}},'load','ranch']]]);
+ function kidsReady(D){const r=D.ranch??={};r.door??=D.day;r.seen??=D.day;r.coop??=D.day;r.care=Math.max(3,r.care||0);r.met=[...new Set([...(r.met||[]),'coop'])];if(!r.pets?.length)r.pets=['hen','henB','hen','hen'].map((k,i)=>({k,n:['Mochi','Plum','Sesame','Halva'][i],h:4,b:D.day-3,p:0}));r.out={...r.out,egg:4};r.fed={};D.bag.hay=5;(D.trip??={}).kids=1;if(!D.said.includes('yard0'))D.said.push('yard0');D.min=430;D.sky=null}
+ return{tick,shapes,rigel,scene,goal,html,flip,any,on,get S(){return S()},/* they are on their way: no need to ask for it on top of the screen */soon:k=>day_()&&hour()<9&&(k=='egg'?toEgg():toFeed()&&hay()),TALK:b=>(far()&&X.TALK_AWAY[b]||X.TALK[b])}}
