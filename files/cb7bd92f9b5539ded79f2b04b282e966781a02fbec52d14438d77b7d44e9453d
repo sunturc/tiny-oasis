@@ -1,0 +1,98 @@
+// What makes a film scene alive: bodies that act while somebody talks or listens, light and mist for the mood of a scene, movements played from keys, and our own ways from one picture to the next.
+// cine.js calls frame() for every picture of a film and off() at its end. Nothing in here touches the game outside of films.
+import * as T from 'three';
+import {air} from './sky.js';
+const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,V=(...a)=>new T.Vector3(...a);
+export const EASE={io:t=>t*t*(3-2*t),in:t=>t*t,out:t=>1-(1-t)*(1-t),lin:t=>t,hold:()=>0};
+// keys: [[second,{what changes},ease]]. Whatever a key does not name stays as it was
+export function track(keys){let was={};const K=keys.map(([t,o,e])=>[t,was={...was,...o},EASE[e||'io']]);return t=>{let i=0;while(i<K.length-1&&K[i+1][0]<=t)i++;const a=K[i],b=K[i+1];if(!b||t<=a[0])return a[1];const k=b[2]((t-a[0])/(b[0]-a[0])),o={};for(const n in b[1]){const u=a[1][n],v=b[1][n];o[n]=u==null||v==null||typeof v=='string'||typeof v=='boolean'?(k<1?u:v):Array.isArray(v)?v.map((x,j)=>mix(u[j]||0,x,k)):mix(u,v,k)}return o}}
+// ---------- the light of a scene. lit and dim change the color of light and shade, haze lies behind the people, rim is the light from behind, mist drifts over the ground
+export const MOODS={
+ /* what a scene gets when it asks for nothing: by place and hour */
+ day:{lit:[1.05,1.01,.97],dim:[.84,.82,.94],haze:'#f3c9a0',hazeK:.46,near:10,rim:'#fff0cf',rimK:.45,edge:.80,mist:'#ffe9cc',mistK:.10,glow:.30},
+ dusk:{lit:[1.06,.98,.94],dim:[.78,.74,.92],haze:'#c98076',hazeK:.60,near:7,rim:'#ffc48c',rimK:.80,edge:.95,mist:'#f2b9a0',mistK:.24,glow:.45},
+ night:{lit:[1.16,1.10,1.12],dim:[.66,.64,.82],haze:'#3a4178',hazeK:.66,near:6,rim:'#ffd2a2',rimK:.85,edge:1.0,mist:'#93a0d2',mistK:.24,glow:.45},
+ room:{lit:[1.04,1.0,.97],dim:[.84,.80,.90],rim:'#ffdcae',rimK:.45,edge:.90,mist:'#ffffff',mistK:0,glow:.30},
+ memory:{lit:[1.04,1.0,.98],dim:[.86,.82,.92],rim:'#ffe6c0',rimK:.60,edge:1.0,mist:'#ffe6d0',mistK:.14,glow:.55},
+ threat:{lit:[1.0,1.06,1.20],dim:[.52,.56,.78],haze:'#33457f',hazeK:.86,near:2,rim:'#a9c6ff',rimK:.85,edge:1.15,mist:'#8ea6e0',mistK:.55,glow:0},
+ brawl:{lit:[1.22,1.10,1.08],dim:[.60,.54,.72],haze:'#3d3a68',hazeK:.72,near:4,rim:'#ffd0a0',rimK:1.15,edge:1.15,mist:'#a8929c',mistK:.26,glow:.25},
+ relief:{lit:[1.06,1.02,1.0],dim:[.86,.82,.92],haze:'#39406f',hazeK:.62,near:6,rim:'#ffcf9a',rimK:.55,edge:.85,mist:'#9aa6d6',mistK:.25,glow:.5},
+ farewell:{lit:[1.06,1.0,1.02],dim:[.84,.82,1.0],haze:'#8d84b4',hazeK:.66,near:4,rim:'#ffc9a4',rimK:.9,edge:1.0,mist:'#c9b8d8',mistK:.50,glow:.45},
+ /* bright days without somebody */longing:{lit:[.90,.92,1.04],dim:[.78,.80,1.0],haze:'#b9a6bd',hazeK:.62,near:5,rim:'#ffe2c4',rimK:.75,edge:1.0,mist:'#e0d0dc',mistK:.34,glow:.35},
+ reunion:{lit:[1.14,1.03,.95],dim:[.80,.72,.86],haze:'#6b4a78',hazeK:.62,near:5,rim:'#ffbe78',rimK:1.15,edge:1.0,mist:'#c9a0b4',mistK:.34,glow:.95},
+ hearth:{lit:[1.08,1.0,.92],dim:[.76,.70,.82],rim:'#ffc27a',rimK:.85,edge:1.1,mist:'#ffffff',mistK:0,glow:.55},
+ starlight:{lit:[1.10,1.05,1.12],dim:[.72,.68,.92],haze:'#3b3a7a',hazeK:.60,near:6,rim:'#ffcf9c',rimK:1.0,edge:1.0,mist:'#8f93d6',mistK:.26,glow:1.0},
+ news:{lit:[.92,.96,1.12],dim:[.58,.60,.84],haze:'#2f3a70',hazeK:.78,near:3,rim:'#b4c8ff',rimK:.80,edge:1.15,mist:'#8ea0dc',mistK:.42,glow:.10},
+ eerie:{lit:[.82,.96,1.14],dim:[.56,.64,.88],haze:'#2c4a78',hazeK:.80,near:3,rim:'#9fdcff',rimK:.95,edge:1.2,mist:'#8fc2dc',mistK:.62,glow:.55},
+ mystic:{lit:[1.10,.98,1.10],dim:[.66,.58,.86],haze:'#4b3478',hazeK:.66,near:4,rim:'#ffb0d0',rimK:1.0,edge:1.15,mist:'#a78cd8',mistK:.40,glow:.90},
+ alone:{lit:[.88,.88,1.0],dim:[.74,.76,.98],haze:'#c9a0ae',hazeK:.74,near:3,rim:'#ffd0a8',rimK:1.0,edge:1.0,mist:'#e6c6cc',mistK:.62,glow:.25}};
+const BLANK={lit:[1,1,1],dim:[1,1,1],haze:null,hazeK:0,near:30,rim:'#ffffff',rimK:0,edge:.62,mist:'#ffffff',mistK:0,glow:0};
+// how much somebody moves while talking and listening: Rigel hardly at all, Cal with everything he has
+const TEMPER={A:{talk:.75,idle:.7,hop:0},S:{talk:.9,idle:1,hop:.5},K:{talk:1.5,idle:1.5,hop:1},J:{talk:.16,idle:.22,hop:0}},PLAIN={talk:.9,idle:.9,hop:.3};
+const MILD=/calm|fond|happy|teasing|proud|shy/,LOW=/sad|teary|crying|weary|lonely|hurt/,HARD=/stern|angry|determined/,TENSE=/worried|surprised|flustered|embarrassed/;
+export function makeStaging(g){const{ch,scene}=g;let now=0,plays=[],mood=null,sky=null;const cur={...BLANK,lit:[1,1,1],dim:[1,1,1],rim:new T.Color('#fff'),haze:new T.Color('#fff'),mist:new T.Color('#fff'),hz:0};
+ // ---------- acting
+ const act=new Map();let said=null,sayT=0;
+ const person=k=>{let a=act.get(k);if(!a)act.set(k,a={p:[...k].reduce((s,c)=>s+c.charCodeAt(0)*1.7,0),hit:0,g:null,gt:0});return a};
+ const LEFT={hands:[[.62,.16,1.05,.10],[.50,.10,1.0,.20]],one:[[.72,.30,.80,-.12],null],other:[null,[.78,.34,.72,-.12]],wide:[[.55,.62,.55,-.15],[.55,.62,.55,-.15]],fist:[null,[.95,.05,1.5,.35]],low:[[.25,.05,.5,.35],[.25,.05,.5,.35]],/* Cal: a finger at somebody, both arms thrown open, a thumb at himself */point:[null,[1.15,.10,.35,-.10]],open:[[.62,.85,.35,-.25],[.62,.85,.35,-.25]],me:[null,[.50,.05,1.75,.55]]};
+ const choose=(c,m,n,k)=>{if(k=='K'&&!LOW.test(m)&&!/worried|embarrassed/.test(m))return['open','point','me','wide','fist'][n%5];if(LOW.test(m))return c.folk?'low':'shy';if(HARD.test(m))return c.folk?'fist':'out1';if(TENSE.test(m))return c.folk?'hands':'shy';return c.folk?['one','hands','other','wide'][n%4]:['out1','out2','out1'][n%3]};
+ const CLAY={shy:'shy',out1:'wave',out2:'swoon'};let count=0;
+ // line: the line that is spoken now, look: whom everybody looks at
+ function life(dt,line,look){if(line!=said){const old=said&&ch[said[0]];if(old?.gest&&old.pose==old.gest){old.setPose('rest')}if(old)old.gest=null;said=line;sayT=0;if(line&&ch[line[0]]){count++;for(const k in ch)if(k!=line[0]&&/surprised/.test(line[2]||''))person(k).hit=Math.max(person(k).hit,.45);if(/surprised/.test(line[2]||''))person(line[0]).hit=1;const c=ch[line[0]],t=TEMPER[line[0]]||PLAIN;if(t.hop&&/happy|proud/.test(line[2]||'')&&!c.sitting&&!c.free&&line[1][0]!='(')c.hop=Math.max(c.hop,.28*t.hop)}}
+  sayT+=dt;for(const k in ch){const c=ch[k];if(!c.root.visible||c.free||c.inBed)continue;const a=person(k),t=TEMPER[k]||PLAIN,m=c.mood||'calm',me=said&&said[0]==k,own=me&&said[1][0]=='(',L=c.live??={},hugged=!!c.act,len=me?1.3+said[1].length*.045:0,sp=me&&!own&&sayT<len-.5?Math.min(1,sayT*3,(len-.3-sayT)*2):0,q=now+a.p;
+   // weight goes from one foot to the other, slowly and never twice the same way
+   const sway=(Math.sin(q*.47)+.6*Math.sin(q*.83+1.7))*.5*t.idle,still=c.walking||c.sitting?.3:1;a.hit=Math.max(0,a.hit-dt*1.6);const jolt=a.hit*a.hit*Math.min(1,t.talk);
+   const low=LOW.test(m)?1:0,hard=HARD.test(m)?1:0;let f=.045*hard-.13*jolt+sp*(.05+.045*Math.sin(q*2.3))*t.talk,nod=.15*low*(k=='J'?.2:1)-.06*jolt+.035*Math.sin(q*.71)*t.idle,turn=.05*Math.sin(q*.39+2)*t.idle,tilt=.03*Math.sin(q*.53)*t.idle;
+   if(sp){/* the head follows the words */nod+=sp*t.talk*(.055*Math.sin(q*6.3)+.045*Math.sin(q*3.1+1));turn+=sp*t.talk*.07*Math.sin(q*1.9);tilt+=sp*t.talk*.05*Math.sin(q*2.7+.6)}
+   else if(said&&!me){/* a listener nods now and then */const u=(q*.31)%1;if(u<.16&&!low)nod+=.11*Math.sin(u/.16*Math.PI*2)*Math.min(1,t.idle)*(u<.08?1:.6);f+=.03*t.idle}
+   /* two bad boys: Cal carries his chin high and leans into everything he says, Rigel looks down on everybody and turns away from what bores him */if(!low&&k=='K'){nod-=.06;tilt+=.03*Math.sin(q*.33)}else if(k=='J'){nod-=.05;if(/smug/.test(m)){tilt+=.07;nod-=.03}else if(/annoyed/.test(m)&&!sp)turn+=.16}
+   if(hugged){f=0;nod*=.25;turn*=.3}
+   L.f=f*still;L.s=.028*sway*still*(hugged?.3:1);L.twist=(.05*sway+sp*.05*Math.sin(q*1.3)*t.talk)*still*(hugged?0:1);L.nod=nod;L.turn=turn;L.tilt=tilt;L.bow=hugged?0:.05*low;L.h=0;L.rate=6;L.arms=null;
+   // hands speak too, when the scene has not given them anything to do
+   if(sp>.3&&c.pose=='rest'&&!c.sitting&&!hugged&&said[1].length>14&&t.talk>.3&&!c.holding?.()){const n=choose(c,m,count,k);if(c.folk){const beat=Math.sin(q*3.4)*.10*t.talk;L.arms=LEFT[n].map(w=>w&&[w[0]+beat,w[1],w[2]-beat*1.4,w[3]]);if(t.talk<1)L.arms=L.arms.map(w=>w&&w.map(x=>x*.8))}else if(!c.gest){c.gest=CLAY[n];c.setPose(c.gest)}}
+   else if(c.gest&&sp<=0){if(c.pose==c.gest)c.setPose('rest');c.gest=null}}}
+ // ---------- movements from keys: play(seconds,f) calls f(t,dt) for every picture; act_(k,o) puts somebody exactly so
+ const play=(len,f)=>new Promise(r=>plays.push({t:0,len,f,r}));
+ const pose=(k,o)=>{const c=ch[k];if(!c)return;c.free=true;const p=c.root.position;if(o.px!=null)p.x=o.px;if(o.pz!=null)p.z=o.pz;if(o.yaw!=null)c.yaw=c.wantYaw=o.yaw;if(o.run!=null){c.walking=o.run>.5;if(o.pace)c.rate=o.pace}c.off[0]=c.off[1]=0;c.live={...o,f:0,s:0,twist:0,arms:[o.a0||null,o.a1||null],rate:60}};
+ const free=(...K)=>{for(const k of K.length?K:Object.keys(ch)){const c=ch[k];if(!c)continue;if(c.free){c.walking=false;c.free=false}c.live=null}};
+ // ---------- mist: wide soft veils over the ground, and small lights in the air. One draw call each
+ let mist=null,motes=null;const quad=(n,seed)=>{const q=new T.InstancedBufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));q.setIndex([0,1,2,0,2,3]);const s=new Float32Array(n*4);for(let i=0;i<s.length;i++)s[i]=Math.abs(Math.sin(i*seed+3.1)*43758.5)%1;q.setAttribute('seed',new T.InstancedBufferAttribute(s,4));q.instanceCount=n;return q};
+ const veils=(n,seed,add,vert,frag)=>{const m=new T.Mesh(quad(n,seed),new T.ShaderMaterial({transparent:true,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending,uniforms:{noise:air.noise,time:{value:0},at:{value:V()},k:{value:0},col:{value:new T.Color()}},vertexShader:'attribute vec4 seed;uniform float time;uniform vec3 at;varying vec2 u;varying float a,s;'+vert,fragmentShader:'uniform sampler2D noise;uniform float time,k;uniform vec3 col;varying vec2 u;varying float a,s;'+frag}));m.frustumCulled=false;m.renderOrder=6;m.userData.air=1;scene.add(m);return m};
+ function build(){if(mist)return;
+  mist=veils(46,91.7,false,`void main(){u=position.xy;s=seed.w;vec3 B=vec3(46.,1.,34.);vec3 p=mod(seed.xyz*B+vec3(time*(.22+.35*seed.w),0.,time*.05*(seed.x-.5))-vec3(at.x,0.,at.z),B)-B*.5;vec2 e=abs(p.xz)/(B.xz*.5);a=(1.-smoothstep(.7,1.,e.x))*(1.-smoothstep(.7,1.,e.y));p.xz+=at.xz;p.y=at.y+.35+seed.y*1.5;vec4 m=viewMatrix*vec4(p,1.);a*=smoothstep(3.5,9.,-m.z);m.xy+=position.xy*vec2(mix(3.6,7.5,seed.w),mix(.8,1.7,seed.y));gl_Position=projectionMatrix*m;}`,
+   `void main(){vec2 q=u*vec2(.16,.10)+vec2(s*7.3-time*.008,s*3.1+time*.004);float n=texture2D(noise,q).r*.6+texture2D(noise,q*2.7).r*.4,r=dot(u,u);float g=smoothstep(1.,.0,r)*smoothstep(.22,.78,n+.12*(1.-r));gl_FragColor=vec4(col,g*a*k*.42);\n#include <colorspace_fragment>\n}`);
+  motes=veils(70,57.3,true,`void main(){u=position.xy;s=seed.w;vec3 B=vec3(22.,5.,18.);vec3 p=mod(seed.xyz*B+vec3(time*.16+.5*sin(time*.3+seed.w*20.),time*.07*(.4+seed.y),.3*sin(time*.23+seed.x*17.))-at,B)-B*.5+at;p.y=max(p.y,.3);a=.35+.65*pow(.5+.5*sin(time*(.6+seed.y)+seed.z*30.),2.);vec4 m=viewMatrix*vec4(p,1.);a*=smoothstep(2.5,5.,-m.z);m.xy+=position.xy*mix(.018,.055,seed.w*seed.w);gl_Position=projectionMatrix*m;}`,
+   `void main(){float r=length(u);if(r>1.)discard;float g=(1.-r);gl_FragColor=vec4(col*(g*g*.5+pow(g,5.)*1.6)*a*k,1.);\n#include <colorspace_fragment>\n}`)}
+ // ---------- clouds of dust: small heaps that roll, grow and thin out
+ let heaps=[],tex=null;const cloudTex=()=>{if(tex)return tex;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');for(let i=0;i<15;i++){const a=i*2.4,d=i?13+(i*7%19):0,X=64+Math.cos(a)*d,Y=64+Math.sin(a)*d*.8,R=17+(i*5%13),r=x.createRadialGradient(X,Y,1,X,Y,R);r.addColorStop(0,'rgba(255,255,255,.55)');r.addColorStop(.55,'rgba(255,255,255,.28)');r.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=r;x.fillRect(0,0,128,128)}return tex=new T.CanvasTexture(c)};
+ const dust=(x,z,{n=10,wide=1.2,size=1.3,dir=0,life=1.5,colors=['#9c8478','#7d6a72'],y=.25}={})=>{for(let i=0;i<n;i++){const a=i/n*Math.PI*2+i,s=new T.Sprite(new T.SpriteMaterial({map:cloudTex(),color:colors[i%colors.length],transparent:true,opacity:0,depthWrite:false,rotation:i*1.9}));s.userData={t:-i%3*.04,life:life*(.7+(i*37%10)/16),x,z,vx:Math.cos(a)*wide+dir,vz:Math.sin(a)*wide*.5,y:y+(i*13%7)*.05,s:size*(.6+(i*29%9)/12),r:(i%2?1:-1)*.5};s.userData.mark=0;scene.add(s);heaps.push(s)}};
+ const roll=dt=>{heaps=heaps.filter(s=>{const u=s.userData;u.t+=dt;const k=u.t/u.life;if(k>=1){s.removeFromParent();s.material.dispose();return false}const e=1-Math.pow(1-cl(k),2.4);s.position.set(u.x+u.vx*e,u.y+e*.55*u.s,u.z+u.vz*e);s.scale.setScalar(u.s*(.35+e*1.15));s.material.opacity=.62*Math.min(1,k*9)*Math.pow(1-cl(k),1.3);s.material.rotation+=u.r*dt;return true})};
+ // ---------- the mood goes over from one to the next within a second or two; a cut may set it at once
+ const set=(name,o={})=>{const m=typeof name=='string'?MOODS[name]:name;mood=m?{...BLANK,...m,...o}:null;if(o.now)blend(1)};
+ const c1=new T.Color();function blend(e){const m=mood||BLANK;for(const q of['lit','dim'])for(let i=0;i<3;i++)cur[q][i]+=(m[q][i]-cur[q][i])*e;for(const q of['hazeK','near','rimK','edge','mistK','glow'])cur[q]+=(m[q]-cur[q])*e;for(const q of['rim','haze','mist'])if(m[q])cur[q].lerp(c1.set(m[q]),e);cur.hz+=((m.haze?1:0)-cur.hz)*e}
+ // what the sky asks for after it has worked out the hour (sky.js)
+ const light=(a,n)=>{if(!on)return;for(const[q,u]of[['lit',a.lit.value],['dim',a.dim.value]]){u.r*=cur[q][0];u.g*=cur[q][1];u.b*=cur[q][2]}const h=a.haze.value,k=cur.hz;h.x=mix(h.x,cur.haze.r,k);h.y=mix(h.y,cur.haze.g,k);h.z=mix(h.z,cur.haze.b,k);h.w=mix(h.w,cur.hazeK,k);a.focus.value=mix(a.focus.value,far+cur.near,k)};
+ let on=false,far=10;
+ // ---------- from one picture to the next. sand: a gust sweeps across; veil: mist closes from below; lantern: the light draws together to one spot
+ const cv=document.createElement('canvas');cv.width=192;cv.height=108;cv.id='veil';cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none';document.querySelector('#fade').after(cv);cv.hidden=true;const cx=cv.getContext('2d'),W=192,H=108,grain=new Float32Array(W*H);{const N=air.noise.value.image.data,at=(x,y)=>N[(y&127)*128+(x&127)]/255;for(let y=0;y<H;y++)for(let x=0;x<W;x++)grain[y*W+x]=at(x,y*2)*.62+at(x*3+40,y*5+9)*.38}
+ const px=cx.createImageData(W,H);let wipe=null;const DARK=[29,18,24];
+ function paint(w,k){const d=px.data,[R,G,B]=w.edge,s=w.soft;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,n=grain[i],u=x/W,v=y/H;let p;/* 0 = covered first, 1 = last */
+   if(w.kind=='sand')p=.62*(u*.8+(1-v)*.2)+.38*n;else if(w.kind=='lantern'){const a=(u-w.x)*W/H,b=v-w.y;p=1-Math.min(1,Math.sqrt(a*a+b*b)/1.15)*.9-.10*n}else p=.58*(1-v)+.42*n;
+   if(w.back&&w.kind!='lantern')p=w.kind=='sand'?p:1-p;const e=w.in?k*(1+s)-p:p-(k*(1+s)-s);let a=cl(e/s);a=a*a*(3-2*a);const q=i*4,r=Math.max(0,1-Math.abs(a-.45)*2.4)*w.glow;d[q]=mix(DARK[0],R,r);d[q+1]=mix(DARK[1],G,r);d[q+2]=mix(DARK[2],B,r);d[q+3]=a*255}cx.putImageData(px,0,0)}
+ const KIND={sand:{edge:[214,168,120],glow:.75,soft:.30},veil:{edge:[168,150,182],glow:.5,soft:.45},lantern:{edge:[255,178,92],glow:.8,soft:.22}};
+ const cover=document.querySelector('#fade');
+ // on: the picture goes dark, off: the next one appears. A skipped film does not wait for it
+ async function veil(dark,kind='veil',s=.9,o={}){const K=KIND[kind]||KIND.veil;wipe?.r();cv.hidden=false;const w={...K,kind,in:dark,t:0,s,x:.5,y:.45,...o};wipe=w;paint(w,0);if(!dark){cover.style.transitionDuration='0s';cover.classList.remove('on')}await new Promise(r=>w.r=r);if(wipe!=w)return;wipe=null;if(dark){cover.style.transitionDuration='0s';cover.classList.add('on');await g.wait(.05)}cv.hidden=true}
+ const turnPage=dt=>{if(!wipe)return;wipe.t+=dt;const k=cl(wipe.t/wipe.s);paint(wipe,wipe.kind=='sand'?k:EASE.io(k));if(k>=1)wipe.r()};
+ // soft glow and rays of a low sun. sun: where it stands, seen from the scene. Nothing in here flickers or moves by itself
+ /* softer than in the sample. Lamps glow in every film, rays only where sun or a doorway gives a reason */let gk=0;const LAMPS={k:.21,th:.6};let glow=LAMPS;const SUN=V(),G={k:0,th:.62,beam:0,at:new T.Vector2(),color:[1,.72,.45]};const shine=(C,dt)=>{if(!g.cozy)return;if(!on){g.cozy.glow=null;gk=0;return}gk=Math.min(1,gk+dt*.8);G.k=glow.k*gk;G.th=glow.th??.62;G.color=glow.color||G.color;G.beam=0;if(glow.beam){/* at: an opening with the light behind it, else the sun far away */const at=glow.at,way=at?V(...at).sub(C.position):V(...glow.sun),dir=C.getWorldDirection(V());G.depth=at?way.dot(dir)-1.6:0;if(at)SUN.set(...at);else SUN.copy(way).normalize().multiplyScalar(300).add(C.position);SUN.project(C);const d=way.normalize().dot(dir);if(d>.15){G.at.set(SUN.x*.5+.5,SUN.y*.5+.5);const off=Math.max(Math.abs(SUN.x),Math.abs(SUN.y));G.beam=glow.beam*gk*cl((d-.15)*3)*cl(2.6-off)}}g.cozy.glow=G};
+ const api={/* glow({k,th,beam,sun:[x,y,z],color}), or null */glow(o){glow=o||LAMPS},/* the hour of a scene: [clock,from,to,how far] */sky:null,dawn(h,a,b,k,now){api.sky=[h,a,b,k];if(now){g.W.sky.blend(a,b,k,null,0);g.W.sky.jump()}},root:scene,track,play,pose,free,dust,mood:set,veil,light,slow:1,get playing(){return plays.length>0},get edge(){return on?cur.edge:null},
+  begin(){build();on=true;blend(1);mist.visible=motes.visible=true;g.W.sky.film=light;},
+  // every picture of a film
+  frame(dt,line,shot,C){now+=dt;far=shot.D;blend(Math.min(1,dt*1.8));for(const p of plays.slice()){p.t+=dt;p.f(Math.min(p.t,p.len),dt);if(p.t>=p.len){plays.splice(plays.indexOf(p),1);p.r()}}life(dt,line);roll(dt);
+   const y=Math.min(0,C.position.y);mist.material.uniforms.at.value.set(C.position.x-shot.n.x*shot.D,shot.ground||0,C.position.z-shot.n.z*shot.D);motes.material.uniforms.at.value.copy(mist.material.uniforms.at.value).setY((shot.ground||0)+2.4);for(const m of[mist,motes])m.material.uniforms.time.value=now;/* seen from above it would look like smoke */mist.material.uniforms.k.value=cur.mistK*cl(1.35-shot.pitch*3.2);mist.material.uniforms.col.value.copy(cur.mist);motes.material.uniforms.k.value=cur.glow;motes.material.uniforms.col.value.copy(cur.rim);mist.visible=cur.mistK>.01;motes.visible=cur.glow>.01;
+   shine(C,dt);air.rim.value.set(cur.rim.r,cur.rim.g,cur.rim.b,cur.rimK)},
+  tick(dt){turnPage(dt)},
+  stop(){for(const p of plays)p.r();plays=[];api.slow=1},
+  off(){api.stop();on=false;glow=LAMPS;shine();mood=null;api.sky=null;blend(1);said=null;free();for(const k in ch){const c=ch[k];if(c.gest&&c.pose==c.gest)c.setPose('rest');c.gest=null}for(const s of heaps){s.removeFromParent();s.material.dispose()}heaps=[];if(mist)mist.visible=motes.visible=false;air.rim.value.w=0;act.clear()}};
+ return api}

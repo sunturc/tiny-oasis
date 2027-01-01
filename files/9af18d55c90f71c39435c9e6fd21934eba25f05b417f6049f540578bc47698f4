@@ -1,0 +1,65 @@
+// Soft light and depth: the finished picture gets soft shadows where things meet, a little haze of blur far away, warm light
+// against cool shade, and darker corners. Everything also works without it: Settings, "Soft light and depth".
+// level 2: all of it, 1: lighter work for phones, 0: off (the picture goes straight to the screen, as before)
+import * as T from 'three';
+const KEY='tinyOasisSoft';
+export function makeCozy(R,touch){
+ let level=touch?1:2,tired=false;try{const v=localStorage.getItem(KEY);if(v!=null)level=+v}catch{}
+ let A=null,B=null,w=0,h=0,broken=false;const size=new T.Vector2(),v=()=>new T.Vector3();
+ const U={c:{value:null},d:{value:null},ao:{value:null},res:{value:new T.Vector2()},P:{value:new T.Vector4()},F:{value:30},warm:{value:v()},cool:{value:v()},ray:{value:v()},shaft:{value:0},heat:{value:0},time:{value:0},edge:{value:.5},far:{value:1},occ:{value:1},/* glow of a film scene */src:{value:null},src2:{value:null},px:{value:new T.Vector2()},g1:{value:null},g2:{value:null},gl:{value:0},th:{value:.7},dm:{value:0},at_:{value:new T.Vector2()},beam:{value:0},bc:{value:v()}};
+ const HEAD=`uniform sampler2D c,d,ao;uniform vec2 res;uniform vec4 P;uniform float F,shaft,edge,far,occ,heat,time;uniform vec3 warm,cool,ray;varying vec2 u;
+  float deep(vec2 q){return min(P.y/(texture2D(d,q).r*2.-1.+P.x),400.);}vec3 at(vec2 q){float l=deep(q);return vec3((q*2.-1.)*l*P.zw,-l);}`;
+ const mat=(f,D)=>new T.ShaderMaterial({uniforms:U,defines:D||{},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:HEAD+f,depthTest:false,depthWrite:false});
+ // 1. at half size: how much of the sky each spot sees (r), and how far away it is (g)
+ const shade=n=>mat(`void main(){vec3 p=at(u);float L=-p.z;if(L>85.){gl_FragColor=vec4(1.,L,0.,1.);return;}vec2 e=1./res;vec3 a=at(u+vec2(e.x,0.))-p,b=p-at(u-vec2(e.x,0.)),f=at(u+vec2(0.,e.y))-p,g=p-at(u-vec2(0.,e.y));vec3 n=normalize(cross(dot(a,a)<dot(b,b)?a:b,dot(f,f)<dot(g,g)?f:g));
+  float s=0.,r0=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.283,R=.575/(L*P.w);for(int i=0;i<N;i++){float k=(float(i)+.5)/float(N),t=float(i)*2.4+r0;vec3 v=at(u+vec2(cos(t),sin(t))*k*R*vec2(res.y/res.x,1.))-p;float l=dot(v,v);s+=max(0.,dot(v,n)-.012*sqrt(L))/(l+.06)*smoothstep(1.7,.5,sqrt(l));}
+  gl_FragColor=vec4(clamp(1.-s*1.7/float(N),0.,1.),L,0.,1.);}`,{N:n});
+ // only in film scenes that ask for it (api.glow): lamps and bright sky shine a little over their edges, and low sun falls in rays past whatever stands before the sky.
+ // All of it is worked out at a quarter of the size and smaller, so it costs little
+ const pass=(f,D)=>mat('uniform sampler2D src,src2;uniform vec2 px,at_;uniform float th,dm;'+f,D);
+ const bright=()=>pass(`void main(){vec3 s=vec3(0.);for(int i=0;i<4;i++){vec3 q=texture2D(c,u+(vec2(i%2,i/2)-.5)*px).rgb;s+=q*q;}s*=.25;float m=max(s.r,max(s.g,s.b)),k=max(0.,m-th)/(1.-th),L=deep(u);/* white hair and white cloth are not lamps: what glows is warm, or far away */float w=clamp((s.r-s.b)*2.6,0.,1.),f=smoothstep(F+4.,F+22.,L);gl_FragColor=vec4(s*k*k*(3.-2.*min(k,1.))*max(w*(1.-.6*f),f*.35),(dm>0.?smoothstep(dm,dm+1.,L)*smoothstep(.4,.75,m):smoothstep(F+16.,F+46.,L)*m));}`);
+ const down=()=>pass(`void main(){vec4 s=texture2D(src,u)*.25;for(int i=0;i<8;i++){float a=float(i)*.7854;s+=texture2D(src,u+vec2(cos(a),sin(a))*px*(i%2==0?1.6:2.9))*.09375;}gl_FragColor=s;}`);
+ const up=()=>pass(`void main(){vec4 s=texture2D(src2,u)*.25;for(int i=0;i<8;i++){float a=float(i)*.7854+.39;s+=texture2D(src2,u+vec2(cos(a),sin(a))*px*1.7)*.09375;}gl_FragColor=texture2D(src,u)*.55+s*.9;}`);
+ const beams=n=>pass(`void main(){vec2 d=(at_-u)/float(N)*.9,q=u+d*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));float s=0.,k=1.,n=0.;for(int i=0;i<N;i++){vec2 e=clamp(q,vec2(.002),vec2(.998));s+=texture2D(src,e).a*k;n+=k;k*=.965;q+=d;}vec2 r=(u-at_)*vec2(res.x/res.y,1.);/* the rays keep their places: nothing wanders */float g=atan(r.y,r.x),z=.5+.30*sin(g*11.+.6)+.20*sin(g*23.+2.1);float l=length(r);gl_FragColor=vec4(s/n*mix(1.,smoothstep(.22,.85,z)*1.5,smoothstep(.06,.30,l))*exp(-l*l*.6)*/* light falls down and into the room, hardly upwards */(dm>0.?mix(1.,.10,smoothstep(-.15,.35,r.y/max(l,.001))*smoothstep(.02,.2,l)):1.));}`,{N:n});
+ // 2. everything together
+ const mix=(n,G)=>mat((G?'uniform sampler2D g1,g2;uniform float gl,beam,dm;uniform vec3 bc;':'')+`void main(){float L=deep(u),o=0.,w=0.;for(int x=-W;x<=W;x++)for(int y=-W;y<=W;y++){vec2 s=texture2D(ao,u+vec2(x,y)*2./res).rg;float k=step(abs(s.g-L),.12+.012*L);o+=s.r*k;w+=k;}o=w>0.?o/w:1.;
+  vec2 h=u;
+  #ifdef SOFT
+  /* hot air over the sand: only what is far behind the two of them trembles, and nothing near is pulled along */
+  if(heat>0.&&L<390.){float a=heat*smoothstep(F+7.,F+38.,L),y=u.y*res.y/res.x;vec2 q=u+a*vec2(sin(y*150.-time*2.6+sin(u.x*21.+time*.7)*1.3)*.0011,sin(y*95.-time*1.9+u.x*30.)*.0005);if(a>0.&&deep(q)>F+5.)h=q;}
+  #endif
+  vec3 col=texture2D(c,h).rgb;
+  #ifdef SOFT
+  float b=clamp((L-F-10.)/45.,0.,1.)*far;if(b>.04){float n=1.;vec3 s=col;for(int i=0;i<14;i++){float k=sqrt((float(i)+.5)/14.),t=float(i)*2.4;vec2 q=h+vec2(cos(t),sin(t))*k*b*3.2/900.*vec2(res.y/res.x,1.);if(deep(q)>F+8.){s+=texture2D(c,q).rgb;n+=1.;}}col=s/n;}
+  #endif
+  col=pow(max(col,0.),vec3(2.2));col*=mix(vec3(1.),mix(vec3(.36,.31,.44),vec3(1.),o),occ);
+  float l=dot(col,vec3(.25,.65,.10));col*=mix(cool,warm,smoothstep(.02,.45,l));
+  if(shaft>0.){vec2 q=vec2(u.x*res.x/res.y,u.y);float a=q.x*.86-q.y*.52,b=.5+.5*sin(a*13.+1.2)*sin(a*7.3+.4);col+=ray*shaft*b*smoothstep(.15,1.,u.y)*smoothstep(1.,.25,u.x)*smoothstep(F-4.,F+8.,L);}
+  #ifdef GLOW
+  col+=texture2D(g1,u).rgb*gl;if(beam>0.)/* the light stays behind the people */col+=bc*min(beam*texture2D(g2,u).r,.42)*mix(.22,1.,smoothstep(F+.3,F+2.6,L))*(1.-.55*clamp(l*1.4,0.,1.))*(dm>0.&&L>dm?.12:1.);
+  #endif
+  vec2 v=u-.5;col*=1.-dot(v,v)*edge;gl_FragColor=vec4(pow(col,vec3(1./2.2)),1.);}`,{...n>1?{W:2,SOFT:1}:{W:1},...G?{GLOW:1}:{}});
+ const mats={};const S=new T.Scene(),C=new T.Camera(),quad=new T.Mesh(new T.PlaneGeometry(2,2),null);quad.frustumCulled=false;S.add(quad);
+ const free=()=>{A?.depthTexture.dispose();A?.dispose();B?.dispose();A=B=null;for(const t of Q||[])t.dispose();Q=null};let Q=null;const t_=k=>{const t=new T.WebGLRenderTarget(Math.max(2,Math.ceil(w/k)),Math.max(2,Math.ceil(h/k)),{type:T.HalfFloatType,depthBuffer:false});return t};const glowing=()=>{const g=api.glow,run=(m,to,s,s2)=>{U.src.value=s?.texture||null;U.src2.value=s2?.texture||null;const o=s2||s;U.px.value.set(1/(o?.width||w/2),1/(o?.height||h/2));quad.material=m;R.setRenderTarget(to);R.render(S,C)};Q??=[t_(4),t_(8),t_(16),t_(8),t_(4),t_(4)];const M=mats.glow??=[bright(),down(),up()],rays=mats['rays'+level]??=beams(level>1?26:14);U.th.value=g.th??.62;U.dm.value=g.depth||0;run(M[0],Q[0]);run(M[1],Q[1],Q[0]);run(M[1],Q[2],Q[1]);run(M[2],Q[3],Q[1],Q[2]);U.gl.value=g.k??.5;U.beam.value=g.beam||0;if(g.beam){U.at_.value.copy(g.at);U.bc.value.set(...g.color);run(rays,Q[4],Q[0]);/* the grain of the rays is smoothed away */run(M[1],Q[5],Q[4])}U.g1.value=Q[3].texture;U.g2.value=Q[5].texture};
+ function make(){free();w=size.x;h=size.y;const z=new T.DepthTexture(w,h,T.UnsignedInt248Type);z.format=T.DepthStencilFormat;
+  // the picture is kept in the colors of the screen, so that see-through things look the same with and without this
+  A=new T.WebGLRenderTarget(w,h,{samples:4,stencilBuffer:true,depthTexture:z,colorSpace:T.SRGBColorSpace,minFilter:T.LinearFilter,magFilter:T.LinearFilter});A.isXRRenderTarget=true;A.texture.internalFormat='RGBA8';
+  B=new T.WebGLRenderTarget(Math.ceil(w/2),Math.ceil(h/2),{type:T.HalfFloatType,format:T.RGFormat,depthBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter});
+  U.c.value=A.texture;U.d.value=z;U.ao.value=B.texture;U.res.value.set(w,h)}
+ const LOOK={day:{warm:[1.05,1,.93],cool:[.88,.94,1.07],ray:[1,.80,.52],shaft:.09},dusk:{warm:[1.05,.99,.93],cool:[.87,.90,1.10],ray:[.95,.45,.32],shaft:.05},night:{warm:[1.04,1,.95],cool:[.92,.95,1.06],ray:[0,0,0],shaft:0},in:{warm:[1.03,1,.96],cool:[.94,.96,1.04],ray:[0,0,0],shaft:0}};
+ const now={warm:v().set(1,1,1),cool:v().set(1,1,1),ray:v(),shaft:0},tmp=v();
+ const api={/* light that shines over its edges, only for films: {k,th,beam,at,color} */glow:null,/* darker corners for a film scene */film:null,info:R.info.render,get level(){return level},get tired(){return tired},
+  // the button in Settings: on or off
+  toggle(){level=level?0:touch?1:2;tired=false;try{localStorage.setItem(KEY,level)}catch{}if(!level)free();return level},
+  // the game runs slowly: first less work, then none. Says whether something was taken away
+  lower(){if(!level)return false;level--;tired=true;if(!level)free();return true},
+  // the scene, seen by the camera; focus: how far away the two of them are; sun: 0 to 1, dusk: 0 to 1
+  draw(scene,cam,{place,focus,sun=1,dusk=0,cut,heat=0,time=0}){if(!level||broken){R.render(scene,cam);api.info=R.info.render;return}
+   try{R.getDrawingBufferSize(size);if(!A||w!=size.x||h!=size.y)make();const p=cam.projectionMatrix.elements,out=place=='out'||place=='valley'||place=='ranch'||place=='up',k=cut?1:.05;
+    for(const q of['warm','cool','ray']){if(out){now[q].lerp(tmp.set(...LOOK.night[q]).lerp(v1.set(...LOOK.day[q]),sun).lerp(v1.set(...LOOK.dusk[q]),dusk),k)}else now[q].lerp(tmp.set(...LOOK.in[q]),k);U[q].value.copy(now[q])}
+    now.shaft+=((out?(LOOK.day.shaft*(1-dusk)+LOOK.dusk.shaft*dusk)*sun:0)-now.shaft)*k;U.shaft.value=now.shaft<.004?0:now.shaft;
+    U.P.value.set(p[10],p[14],1/p[0],1/p[5]);U.F.value=focus;U.heat.value=out?heat*sun*(1-dusk):0;U.time.value=time%600;U.far.value=out?1:0;U.edge.value=(out?.62:.45);if(api.film!=null)U.edge.value=api.film;U.occ.value=out?.85:.6;
+    const M=mats[level]??=[shade(level>1?14:8),mix(level)];
+    R.setRenderTarget(A);R.render(scene,cam);api.info={calls:R.info.render.calls,triangles:R.info.render.triangles};const auto=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;quad.material=M[0];R.setRenderTarget(B);R.render(S,C);let m=M[1];if(api.glow){glowing();m=mats['g'+level]??=mix(level,1)}quad.material=m;R.setRenderTarget(null);R.render(S,C);R.shadowMap.autoUpdate=auto;
+   }catch(e){console.warn('soft light',e);broken=true;R.setRenderTarget(null);R.render(scene,cam)}}};
+ const v1=v();return api}

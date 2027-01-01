@@ -1,0 +1,81 @@
+// The end of the first year: bandits() at the outer gate, rider() on the terrace after the lanterns, leave() before sunrise. Filmed with cine.js.
+import * as T from 'three';
+import {GATEO} from './valley.js';
+import {CARPET} from './terrace.js';
+import {makeBandit,loadBandits} from './bandits.js';
+import {loadKit} from './kits.js';
+import {tale,set as audio,fx} from './sound.js';
+import {clayColor} from './pets.js';
+import {makeFight} from './fight.js';
+import {BANDITS as B,PROMISE,RIDER as R,LEAVE as L} from './nights-lines.js';
+export {PROMISE};
+export function makeNights(g,q){const{ch,pos,st,lines,puff,top,wait}=g,film=g.cine,V=(...a)=>new T.Vector3(...a);
+ const moved=(k,p,yaw=0)=>{q.put(k,p,yaw);ch[k].wantYaw=ch[k].yaw=yaw},hold=(k,i)=>{ch[k].setPose(i?'both':'rest');ch[k].hold(i?q.icon(i):null)},men=['V1','V2','V3'];
+ // his own purse is a clay piece
+ let bag=null;const purse=async()=>{if(bag)return;const K=await loadKit('caravankit',g.W);bag=new T.Group();const m=new T.Mesh(K.geos.purse,K.out);m.scale.setScalar(.62);m.position.y=-.16;bag.add(m)};
+ // ---------- the three men, only here for one night
+ async function strangers(){await q.folk().load();const F=await import('./folk.js');await loadBandits(F);men.forEach((k,i)=>{if(ch[k])return;const c=ch[k]=makeBandit(F,i);c.R=.5;c.root.visible=false;g.scene.add(c.root)})}
+ const man=(k,x,z,yaw,o={})=>{const c=ch[k];c.root.position.set(x,o.y||0,z);c.root.rotation.set(0,0,o.roll||0,'YXZ');c.sit(!!o.sit);c.setPose(o.pose||'rest');c.yaw=c.wantYaw=yaw;c.mood='calm';c.walking=false;c.root.visible=true};
+ function tick(dt){for(const k of men){const c=ch[k];if(c?.root.visible)c.update(dt,g.now(),g.camQ())}}
+ // Cal and Rigel stand where a film wants them
+ const kin=(K,J)=>q.folk().stage('film',()=>({K:[...K,{cam:1}],J:[...J,{cam:1}]})),hide=(k,v)=>{const b=q.folk().on[k];if(b)b.off=v?1:0};
+ const show=(k,v)=>{hide(k,!v);ch[k].root.visible=!!v};
+ const go=(k,x,z,v=3)=>q.folk().go(k,x,z,v);
+ // ---------- the men come over the wall, Rigel asks about their pay, and then it goes very fast
+ let fight=null;async function bandits(){const[X,Z]=[GATEO[0],43.2],S=film.staging;await strangers();await purse().catch(()=>{});fight??=makeFight({T,ch,s:S,clay:clayColor,snd:{fx,dig:()=>q.snd.dig()},puff});
+  const from={V1:[X+9.6,Z+1.7],V2:[X+11.4,Z+.2],V3:[X+13.0,Z+1.7]},to_={V1:[X+2.3,Z+.3],V2:[X+4.3,Z-.9],V3:[X+6.3,Z+.5]},walk=k=>S.track([[0,{px:from[k][0],pz:from[k][1],yaw:-1.35,run:1,pace:6.5}],[3.5,{px:to_[k][0]+.9,pz:to_[k][1]},'lin'],[3.9,{px:to_[k][0],pz:to_[k][1],yaw:-.9,run:0},'out']]);
+  await film.open({who:['A','S','V1','V2','V3'],title:B.title,mood:'threat',veil:'veil',look:{A:'S',S:'A',V1:'A',V2:'A',V3:'A'},stage:async()=>{await kin([X-10,41.6,1.2,'rest',null],[X-8.6,42.6,1.2,'rest',null]);hide('K',1);hide('J',1);moved('A',[X-2.3,Z+.3],.8);moved('S',[X-4.7,Z-.1],.8);for(const k of men){man(k,...from[k],-1.3);ch[k].root.visible=false}},
+   /* the garden at night, two small people and a gate that should be closed */first:{on:['A','S'],without:men,len:6,move:[{x:X+2.5,y:4.4,z:Z-1,yaw:-.66,pitch:.10,D:37,fov:30},{x:X+.5,y:3.5,z:Z-.5,yaw:-.50,pitch:.09,D:28}]}});
+  await film.wait(3.0);film.title('');
+  film.mark(B.come,{0:{on:['S','A'],size:'mid',look:{S:'A',A:'S'},keep:1},1:()=>{/* his arm goes in front of him */ch.A.setPose('wave');film.cut({on:['A','S'],size:'full',look:{A:{x:X+8,z:Z+1},S:{x:X+8,z:Z+1}},keep:1})}});await lines(B.come.slice(0,2));
+  // three shapes in the mist, seen past the two of them
+  {const W=men.map(walk);for(const k of men)ch[k].root.visible=!film.quick;film.cut({on:['A','S'],len:4.4,look:{A:'V1',S:'V1'},move:[{x:X+2.4,y:1.9,z:Z+.6,yaw:-1.18,pitch:.05,D:12.5,fov:28},{x:X+1.6,y:1.9,z:Z+.5,yaw:-1.08,pitch:.05,D:11}]});let n=0;if(!film.quick)await S.play(4.3,t=>{men.forEach((k,i)=>S.pose(k,W[i](t)));if(t>n*.62&&t<3.7){n++;fx('sand',.35,.8)}});S.free(...men);men.forEach(k=>man(k,...to_[k],-.8))}
+  film.mark(B.come,{2:{on:['V1','V2','V3'],size:'full',keep:1},3:{on:['A'],size:'close',keep:1},4:{on:['A','V1'],size:'mid',keep:1},5:()=>{ch.S.setPose('giveR');film.cut({on:['A','S'],size:'mid',look:{A:'S',S:'A'},keep:1})},6:{on:['S'],size:'close',keep:1},7:{on:['A','S'],size:'full',keep:1},8:{on:['S','A','V1','V2','V3'],size:'place',third:0,look:{A:'V1',S:'V1'}}});await lines(B.come.slice(2));
+  ch.A.setPose('rest');hide('J',0);hide('K',0);if(!film.quick){pos('J').set(X-8.4,0,Z+3.9);pos('K').set(X-11.6,0,Z+3.4);go('J',X+.1,Z+1.7,3.8);go('K',X-7.0,Z+1.1,3.6)}
+  const all=[...men,'J','A','S'];
+  film.mark(B.argue,{0:{on:['S','A','J','V1'],len:4,look:{J:'V1',K:'V1',V1:'J',V2:'J',V3:'J',A:'J',S:'J'},move:[{x:X-2.6,y:1.9,z:Z+1,yaw:.42,pitch:.10,D:15,fov:30},{x:X-.6,y:1.8,z:Z+1,yaw:.16,pitch:.08,D:13}]},1:{on:['J','V1'],size:'mid',keep:1},2:()=>{ch.J.setPose('cross');film.cut({on:['J'],size:'close',keep:1})},3:{on:['V2','V3'],size:'mid',keep:1},6:{on:['J','V1','V2','V3'],size:'full',keep:1,push:.08},7:{on:['K','S'],size:'mid',keep:1},8:{on:['J'],len:14,move:[{x:X+1.5,y:1.9,z:Z+1.2,yaw:-.55,pitch:.07,D:13.5,fov:28},{x:X+.6,y:2.0,z:Z+1.5,yaw:.15,pitch:.05,D:10}]},9:{on:['V3'],size:'close',keep:1},10:{on:['J','V1'],size:'mid',keep:1},11:()=>{/* he draws a knife */audio.tale='fight';if(!film.quick)fight.arm('V1');ch.V1.setPose('cheer');S.mood('brawl');film.cut({on:['V1'],size:'mid',solo:1,keep:1,push:.14})},12:{on:['J'],size:'close',keep:1}});for(const i of[4,5])film.mark(B.argue,{[i]:()=>{}});await lines(B.argue);
+  // ---------- the fight
+  audio.tale='fight';S.mood('brawl');if(!film.quick){const on=q.folk().on;for(const k of'KJ'){const r=on[k].to?.[3];on[k].to=null;r?.();ch[k].walking=false}ch.K.root.visible=true}
+  film.mark(B.fight,{0:()=>{/* Amar stands in front of him, Seren looks past his sleeve */moved('A',[X-3.0,Z+.9],.9);moved('S',[X-4.7,Z-.2],.9);ch.A.setPose('wave');ch.S.setPose('giveR');hide('K',1);film.cut({on:['S','A'],size:'mid',look:{S:'V1',A:'V1'},keep:1,slide:.5})},1:()=>{if(!film.quick){pos('K').set(X-.6,0,Z+2.9);fight.give(1);show('J',1);show('K',1)}ch.K.setPose('offer');film.cut({on:['K'],without:['A','S','V1'],look:{K:{x:X+2.6,z:Z+9}},len:5,move:[{x:X-.1,y:2.0,z:Z+2.6,yaw:.10,pitch:.05,D:9.2,fov:28},{x:X-.3,y:2.15,z:Z+2.6,yaw:.24,pitch:.05,D:7.8}]})},2:{on:['A','S'],size:'mid',look:{A:'S'},keep:1},3:()=>{film.cut({on:['S'],size:'close',keep:1,look:{S:'K'}})}});
+  await lines(B.fight.slice(0,1));
+  if(!film.quick){hide('K',1);pos('J').set(X+.1,0,Z+1.6);const p=fight.one(X,Z);film.cut({on:['J','V1'],without:['A','S','K'],len:2.6,move:[{x:X+2.0,y:1.75,z:Z+1.2,yaw:.10,pitch:.05,D:12,fov:30},{x:X-.2,y:1.55,z:Z+1.0,yaw:-.06,pitch:.05,D:11}]});await film.wait(2.55);if(!film.quick)film.cut({on:['J'],without:['A','S','K'],len:3,move:[{x:X-.5,y:2.0,z:Z+3.5,yaw:.05,pitch:.05,D:9.4,fov:27},{x:X-.2,y:2.1,z:Z+3.5,yaw:.16,pitch:.05,D:8.0}]});await p;S.slow=1;hide('K',0)}
+  S.free('K','J');if(!film.quick){S.pose('V1',fight.lie(X,Z));pos('J').set(X-.05,0,Z-.25)}await lines(B.fight.slice(1,2));
+  if(!film.quick){ch.K.setPose('rest');const p=fight.two(X,Z);film.cut({on:['K','V2'],without:['A','S'],len:2.3,ease:t=>t<.3?t*t/.6:t-.15<.85?Math.min(1,(t-.15)/.85):1,move:[{x:X+1.4,y:2.4,z:Z+2.9,yaw:.06,pitch:.04,D:13.5,fov:31},{x:X+5.0,y:3.3,z:Z+2.9,yaw:-.04,pitch:.02,D:16.5}]});await film.wait(2.28);
+   if(!film.quick)film.cut({on:['K','V2'],without:['A','S','J'],len:1.9,move:[{x:X+5.9,y:1.7,z:Z+2.9,yaw:-.52,pitch:.05,D:9.2,fov:30},{x:X+5.0,y:1.6,z:Z+2.9,yaw:-.34,pitch:.05,D:9.8}]});await film.wait(1.5);
+   if(!film.quick)film.cut({on:['K'],without:['A','S'],len:3.2,move:[{x:X+4.2,y:2.0,z:Z+2.2,yaw:.22,pitch:.06,D:13,fov:30},{x:X+5.4,y:2.2,z:Z+2.7,yaw:.10,pitch:.05,D:8.6}]});await p;S.slow=1}
+  S.mood('relief');for(const k of men){S.free(k);ch[k].root.visible=false}show('K',0);show('J',0);await lines(B.fight.slice(2));await film.wait(.5);S.stop();S.free();fight.clean();fight.drop('V1');ch.K.carry(null);ch.A.setPose('rest');ch.S.setPose('rest');
+  const sit={sit:1,y:-.38,pose:'shy'};film.look({V1:null,V2:null,V3:null,J:'V1',K:'A',A:'S',S:'A'});
+  await film.between(async()=>{man('V1',X+2.3,Z-.2,-.2,{...sit,roll:.05});man('V2',X+4.45,Z-.45,-.15,{...sit,roll:-.08});man('V3',X+6.6,Z-.2,-.3,sit);moved('A',[X-2.3,Z+.3],.8);moved('S',[X-4.7,Z-.1],.8);for(const[k,x,z]of[['J',X+.1,Z+1.3],['K',X+9.0,Z+.5]]){pos(k).set(x,0,z);ch[k].walking=false}show('K',1);show('J',1);const c=await q.folk().figure('K');c.setPose('hips');ch.J.setPose('rest');ch.K.mood='calm';film.cut({on:['J','V1','V2','V3','K'],size:'wide',yaw:0,push:.10,keep:1})},'sand');audio.tale='bandits';
+  film.mark(B.over,{0:()=>{},1:{on:['K','V3'],size:'mid',keep:1},2:{on:['V2','V1'],size:'mid'},3:()=>{},4:{on:['A','S'],size:'mid',keep:1},5:{on:['S'],size:'close',keep:1},6:{on:['A','S'],size:'full',keep:1,push:-.08}});await lines(B.over);puff('heart',top('S'),3);
+  if(!film.quick)await go('J',X+.75,Z+.9,3);
+  film.mark(B.purse,{0:()=>{if(bag){ch.A.setPose('both');ch.A.holdShape(bag)}else hold('A','purse');ch.S.setPose('rest');/* only the purse, the seal and two hands */film.cut({on:['A'],without:['S'],look:{J:'A',A:'J',S:'J'},len:5,move:[{x:X-1.9,y:1.55,z:Z+.8,yaw:.30,pitch:.16,D:5.4,fov:26},{x:X-1.95,y:1.5,z:Z+.8,yaw:.42,pitch:.16,D:4.4}]})},1:{on:['J','A','S'],size:'mid',keep:1,push:.08},2:{on:['S','A'],size:'mid',look:{S:'A'},keep:1},3:()=>{},4:{on:['J','A'],size:'full',look:{A:'S'},keep:1},5:{on:['A'],size:'close',look:{A:'J'},keep:1},6:{on:['S','A'],size:'mid'},7:{on:['K','V3'],size:'mid',look:{K:'S'},keep:1},8:()=>{},9:{on:['A','S'],size:'place',without:['J','K','V1','V2','V3'],third:.3,look:{A:'S'},push:.16}});await lines(B.purse);await film.wait(1.6);
+  await film.close({veil:'veil',stage(){hold('A',null);ch.S.setPose('rest');for(const k of men)ch[k].root.visible=false;q.folk().unstage();g.trail()}});g.hint(B.hint,6)}
+ // ---------- the letter comes, after the last lantern. first: he has a question left
+ async function rider(first){const[X,Z]=[CARPET.x,CARPET.at];
+  await film.open({who:['A','S'],title:R.title,mood:'starlight',look:{A:null,S:null},stage:async()=>{if(st.sit)g.standUp();st.busy=1;moved('A',[X-1.25,Z+1.7],.2);moved('S',[X+1.25,Z+1.7],-.2)},first:{on:['A','S'],size:'wide',push:.1}});await film.wait(1.8);film.title('');
+  film.mark(R.see,{0:{on:['S'],size:'close'},1:{on:['A','S'],size:'mid'},2:{on:['S'],size:'close',look:{S:'A'}},3:{on:['A'],size:'close'}});await lines(R.see);
+  await film.between(async()=>{film.staging.mood('news',{now:1});await q.folk().stage('film',()=>({J:[X-(film.quick?3.7:8.2),Z+2.0,1.3,'rest',null,{cam:1}]}));film.look({A:'J',S:'J',J:'A'});if(!film.quick)go('J',X-3.7,Z+2.0,2);film.cut({on:['A','S',{x:X-3.9,z:Z+2,h:2.4}],size:'full',keep:1,push:.08})});await film.wait(1.2);hold('A','scroll');
+  film.mark(R.bring,{0:{on:['J'],size:'close'},1:{on:['A'],size:'close'}});await lines(R.bring);
+  {const p=pos('A');film.cut({on:['A'],size:'detail',without:['S'],len:5,move:[{x:p.x,y:1.4,z:p.z+.3,yaw:.40,pitch:.17,D:5.6,fov:26},{x:p.x,y:1.35,z:p.z+.3,yaw:.26,pitch:.17,D:4.6}]})}await film.wait(1.8);{const[h,P,by]=R.paper;await q.page(`<div class="paper A"><b>${h}</b>${P.map(t=>`<p>${t}</p>`).join('')}<cite>${by}</cite></div>`,'Fold it up','A letter from Rashid')}
+  hide('J',1);film.look({A:'S',S:'A'});hold('A',null);
+  film.mark(R.talk,{0:{on:['A','S'],size:'place',third:.36,push:.1,keep:1},1:{on:['A'],size:'close'},2:{on:['S'],size:'close'},3:{on:['A'],size:'close'},4:{on:['S'],size:'close'},5:{on:['A','S'],size:'mid'},6:{on:['S'],size:'close'},7:{on:['A'],size:'close'},9:{on:['A','S'],size:'full'},10:{on:['A'],size:'close'},11:{on:['A','S'],size:'mid'}});const all=[...R.talk,R.last[first?'new':'old']];await lines(R.talk);film.embrace(X,Z+1.7,1);film.staging.mood('farewell');film.cut({on:['A','S'],len:8,ease:t=>t,move:[{x:X,y:2.3,z:Z+1.7,yaw:1.05,pitch:.09,D:10,fov:27},{x:X,y:2.3,z:Z+1.7,yaw:.35,pitch:.09,D:8.8}]});await lines(all.slice(-1));film.cut({on:['A','S'],size:'place',third:-.36,push:-.14,keep:1});await film.wait(2.4);
+  const hurry=film.quick;await film.close({dark:1,stage(){film.embrace();q.folk().unstage()}});return hurry}
+ // ---------- before sunrise. The picture stays dark at the end: the new year begins behind it (away.js)
+ // everything is said quietly here. Places and pauses first, faces only when it hurts
+ async function leave(){const[X,Z]=[GATEO[0],43.4],D=q.D,min=D.min,S=film.staging;await q.travel('out',0,1);st.busy=1;D.min=5.6*60;D.sky=null;
+  await film.open({who:['A','S'],title:L.title,mood:'farewell',veil:'veil',look:{A:'S',S:'A',J:'A',K:'A'},stage:async()=>{await g.hair({past:1});await ch.A.dress('travel');await ch.S.dress('cloak');await kin([X+5.0,Z-.5,-.6,'rest',null],[X+2.5,Z+.4,-.6,'cross',null]);hide('K',1);hide('J',1);moved('A',[X-10.2,Z-1.2],1.3);moved('S',[X-12.1,Z-1.0],1.3);S.dawn(5.5,'night','morning',.07,1);},
+   /* the garden before anybody else is awake. Two people on the path, not in a hurry */first:{on:['A','S'],len:7.5,move:[{x:X-7.5,y:4.6,z:Z-3,yaw:.36,pitch:.10,D:36,fov:30},{x:X-4.5,y:3.2,z:Z-1,yaw:.20,pitch:.07,D:26}]}});
+  {const w=(a,b)=>S.track([[0,{px:a[0],pz:a[1],yaw:1.35,run:1,pace:5.2}],[7.2,{px:b[0],pz:b[1]},'lin'],[7.5,{run:0}],[8.2,{}]]),A_=w([X-10.2,Z-1.2],[X-3.4,Z+.2]),S_=w([X-12.3,Z-1.0],[X-5.5,Z+.4]);if(!film.quick)S.play(8.2,t=>{S.pose('A',A_(t));S.pose('S',S_(t))})}await film.wait(4.4);film.title('');
+  // seen from behind, towards the gate: he walks slower and slower
+  film.cut({on:['A','S'],len:5,move:[{x:X-4.6,y:2.2,z:Z+.6,yaw:-2.05,pitch:.06,D:15,fov:28},{x:X-3.0,y:2.1,z:Z+.9,yaw:-2.2,pitch:.05,D:13.5}]});await film.wait(3.8);S.stop();S.free('A','S');
+  moved('A',[X-.4,Z+.6],.5);moved('S',[X-2.9,Z+.3],.5);show('K',1);show('J',1);S.dawn(5.7,'night','morning',.13);film.look({A:'J',S:'A'});
+  film.mark(L.kin,{0:{on:['S','A','J','K'],size:'wide',keep:1,push:.08},1:{on:['A','J'],size:'mid',keep:1},2:{on:['K','J'],size:'mid',keep:1},3:{on:['A','S'],size:'full',keep:1},4:()=>{}});await lines(L.kin);film.look({A:'S',S:'A'});
+  film.mark(L.two,{0:()=>{/* only the two of them, small, with the whole morning around */show('K',0);show('J',0);S.dawn(5.8,'night','morning',.20);film.cut({on:['S','A'],size:'place',third:.34,push:.10,keep:1})},1:()=>{},2:{on:['S','A'],size:'mid',keep:1},3:{on:['A'],size:'close',keep:1,push:.08},4:{on:['S'],size:'close',keep:1,push:.10},5:()=>{film.embrace(X-1.6,Z+.5,-1);film.cut({on:['S','A'],len:9,move:[{x:X-1.6,y:2.3,z:Z+.5,yaw:-1.15,pitch:.08,D:9.6,fov:27},{x:X-1.6,y:2.3,z:Z+.5,yaw:-.35,pitch:.08,D:8.6}],ease:t=>t})},6:()=>{}});await lines(L.two);
+  film.cut({on:['S','A'],size:'place',third:-.34,push:-.10,keep:1});await film.wait(3.0);film.embrace();
+  ch.K.mood=ch.J.mood='calm';if(!film.quick){/* he goes. Seren stays in front, and we only see what he sees */show('K',0);show('J',0);S.dawn(5.95,'night','morning',.36);moved('S',[X-1.9,Z+.1],0);moved('A',[X-.2,Z+1.4],.1);const w=S.track([[0,{px:X-.2,pz:Z+1.4,yaw:.1,run:1,pace:5}],[1.9,{px:X,pz:Z+3.2},'lin'],[2.0,{run:0}],[2.7,{yaw:-2.9}],[4.2,{}],[4.9,{yaw:.05}],[5.0,{run:1}],[7.6,{pz:GATEO[1]+.2},'lin'],[7.7,{run:0}]]);S.play(7.7,t=>S.pose('A',w(t)));film.look({A:null,S:{x:X,z:GATEO[1]+8},J:{x:X,z:GATEO[1]+8},K:{x:X,z:GATEO[1]+8}});S.mood('alone');
+   film.cut({on:['S'],behind:1,len:8,move:[{x:X-.9,y:2.1,z:Z+1.5,yaw:2.86,pitch:.05,D:11,fov:29},{x:X-.8,y:2.0,z:Z+2.0,yaw:2.95,pitch:.04,D:10}]});await film.wait(7.4);S.free('A')}
+  ch.A.root.visible=false;film.look({S:{x:X,z:GATEO[1]+8},K:'S',J:'S'});
+  S.dawn(6,'night','morning',.52);film.cut({on:['S'],len:7,ease:t=>t,move:[{x:X-.6,y:2.2,z:Z,yaw:.42,pitch:.07,D:14,fov:29},{x:X+.6,y:4.0,z:Z-1,yaw:.34,pitch:.10,D:28}]});await film.wait(3.4);
+  film.mark(L.gone,{0:{on:['S'],size:'close',keep:1,push:.08},1:()=>{show('K',1);show('J',1);film.cut({on:['K','J','S'],size:'full',keep:1})},2:()=>{},3:()=>film.cut({on:['S'],behind:1,without:['K','J'],len:7,ease:t=>t,move:[{x:X-1.9,y:2.1,z:Z+.4,yaw:2.75,pitch:.06,D:9,fov:29},{x:X-1.2,y:2.9,z:Z+1.4,yaw:2.85,pitch:.09,D:18}]})});await lines(L.gone);await film.wait(2.6);
+  await film.close({dark:1,veil:'veil',stage:async()=>{q.folk().unstage();await ch.A.dress(D.wear?.A);await ch.S.dress(D.wear?.S)}});D.min=min}
+ return{tick,bandits:tale('bandits',bandits),rider,leave:tale('lonely',leave),PAGE:L.page}}
